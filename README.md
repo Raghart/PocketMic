@@ -33,14 +33,25 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 - **Formato de audio:** PCM 16 bits, mono, con paquetes pequeños (pendiente de definir frecuencia de muestreo y tamaño exacto).
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
 
+## Prototipo del receptor en Python (Windows)
+
+Antes de escribir el receptor definitivo en Go, la carpeta [`receptor/`](receptor/) aloja un prototipo experimental en Python para validar el flujo de audio con [VB-CABLE](https://vb-audio.com/Cable/) en Windows. VB-CABLE expone un dispositivo de reproducción y otro de grabación; el prototipo los usa para comprobar que el audio se pueda enrutar y detectar como micrófono.
+
+- Requiere **Python 3.12 para Windows**.
+- La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
+- Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
+
+Este prototipo es solo para pruebas: el receptor definitivo seguirá siendo en Go.
+
 ## Estado del proyecto
 
-🚧 En desarrollo. Por ahora solo existen las decisiones de diseño y la estructura inicial.
+🚧 En desarrollo. Existen las decisiones de diseño, la estructura inicial y el entorno del prototipo en Python para validar VB-CABLE.
 
 ## Requisitos
 
 - Android (versión mínima por definir).
 - Go instalado para compilar el receptor.
+- Python 3.12 en Windows para el prototipo del receptor.
 - Teléfono y PC en la misma red WiFi.
 
 ## Licencia
