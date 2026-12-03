@@ -41,6 +41,39 @@ Antes de escribir el receptor definitivo en Go, la carpeta [`receptor/`](recepto
 - La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
 - Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
 
+### Probar el enrutamiento de voz
+
+[`receptor/prototipo.py`](receptor/prototipo.py) convierte el texto que escribes en voz con la API de voz integrada de Windows (SAPI, sin dependencias extra), reproduce el audio con `sounddevice` en la entrada de **VB-CABLE** y deja que Handy lo escuche desde **CABLE Output**. El script detecta automáticamente esa salida; según la instalación puede aparecer como `CABLE Input` o como `Output (VB-Audio Point)`.
+
+Como WSL no puede abrir dispositivos de audio de Windows, el script debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
+
+```bash
+py.exe -3.12 receptor/prototipo.py
+```
+
+Opciones útiles:
+
+- `--list-devices`: lista los dispositivos de salida y marca VB-CABLE.
+- `--device NOMBRE|ÍNDICE`: fuerza el dispositivo de salida (por ejemplo, `--device "CABLE Input"`).
+- `--text "palabra"`: envía una sola palabra o frase y termina.
+
+Sin `--text`, el script pide una línea de texto por cada envío; una línea vacía sale. Antes de probar, configura Handy para que use **CABLE Output** como entrada de micrófono.
+
+### Uso del script
+
+Este script necesita el Python de Windows, porque WSL no puede abrir los
+dispositivos de audio de Windows. Se puede lanzar desde una terminal WSL
+usando el intérprete de Windows:
+
+    py.exe -3.12 receptor/prototipo.py
+
+Ejemplos:
+
+    py.exe -3.12 receptor/prototipo.py
+    py.exe -3.12 receptor/prototipo.py --text "hola mundo"
+    py.exe -3.12 receptor/prototipo.py --list-devices
+    py.exe -3.12 receptor/prototipo.py --device "CABLE Input"
+
 Este prototipo es solo para pruebas: el receptor definitivo seguirá siendo en Go.
 
 ## Estado del proyecto
