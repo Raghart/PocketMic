@@ -78,26 +78,20 @@ Este prototipo es solo para pruebas de validación; el receptor definitivo está
 
 ## Receptor en C# (etapa inicial)
 
-La carpeta [`receptor/`](receptor/) contiene el proyecto .NET 8 del receptor definitivo. Por ahora implementa la base y la verificación del entorno, todavía sin recepción UDP.
+La carpeta [`receptor/`](receptor/) contiene el proyecto .NET 8 del receptor definitivo. Por ahora implementa la base y la síntesis de voz, todavía sin recepción UDP.
 
 Dependencias (ver [`receptor/Receptor.csproj`](receptor/Receptor.csproj)):
 
-- **NAudio 2.2.1**: enumeración de salidas, reproducción y lectura de WAV.
-- **System.Speech 8.0.0**: voces SAPI de Windows para las pruebas de audio.
+- **NAudio 2.2.1**: reproducción y lectura de WAV.
+- **System.Speech 8.0.0**: voces SAPI de Windows.
 
-Verificación desde WSL (compila en Linux y ejecuta con el .NET de Windows mediante interop, porque WSL no puede abrir el audio de Windows):
+El receptor solo acepta `--text` (o `-t`): sintetiza el texto, detecta VB-CABLE automáticamente y lo reproduce en esa salida. No tiene otras opciones de CLI.
+
+Desde WSL (compila en Linux y ejecuta con el .NET de Windows mediante interop, porque WSL no puede abrir el audio de Windows):
 
 ```bash
-receptor/run-from-wsl.sh --check
+receptor/run-from-wsl.sh --text "hola mundo"
 ```
-
-Opciones:
-
-- `--check`: comprueba las dependencias, las salidas de audio, VB-CABLE y las voces instaladas. Es la acción por defecto.
-- `--list-devices`: lista las salidas y marca VB-CABLE.
-- `--play`: sintetiza y reproduce una frase (por defecto en VB-CABLE).
-- `--device NOMBRE|ÍNDICE`: elige la salida para `--play`.
-- `--text TEXTO`: cambia la frase de `--play`.
 
 También se puede compilar y ejecutar desde Windows con `receptor\run-on-windows.ps1` (requiere el SDK de .NET 8 en Windows).
 

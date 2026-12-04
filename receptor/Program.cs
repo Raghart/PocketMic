@@ -1,6 +1,7 @@
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
 using System.Text;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -8,11 +9,9 @@ namespace Receptor;
 
 internal static class Program
 {
-    private const string DefaultText = "Prueba de audio del receptor en C#.";
-    private const int SampleWidthBytes = 2;
-
-    // SAPI no admite cualquier frecuencia: nos limitamos a las habituales.
-    private static readonly int[] SpeechSampleRates = [48000, 44100];
+    // Un poco de silencio ayuda a que Handy detecte el principio y el final.
+    private static readonly TimeSpan LeadingSilence = TimeSpan.FromSeconds(0.25);
+    private static readonly TimeSpan TrailingSilence = TimeSpan.FromSeconds(0.40);
 
     private static int Main(string[] args)
     {
@@ -22,27 +21,22 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "Este receptor usa las APIs de audio de Windows y no puede ejecutarse en Linux/WSL.");
-            Console.Error.WriteLine("Desde WSL usa: receptor/run-from-wsl.sh --check");
+            Console.Error.WriteLine(
+                "Desde WSL usa: receptor/run-from-wsl.sh --text \"hola mundo\"");
+            return 2;
+        }
+
+        if (args.Length != 2 || (args[0] != "-t" && args[0] != "--text"))
+        {
+            Console.Error.WriteLine("Uso: receptor --text \"hola mundo\"");
             return 2;
         }
 
         try
         {
-            Options options = Options.Parse(args);
-
-            if (options.ShowHelp)
-            {
-                PrintHelp();
-                return 0;
-            }
-
-            if (options.ListDevices)
-            {
-                ListOutputDevices();
-                return 0;
-            }
-
-            return options.Play ? PlayText(options) : CheckDependencies();
+            PlayText(args[1]);
+            Console.WriteLine("Enviado.");
+            return 0;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -51,126 +45,35 @@ internal static class Program
         }
     }
 
-    private static int CheckDependencies()
+    private static void PlayText(string text)
     {
-        bool allOk = true;
+        // VB-CABLE se expone como endpoint WASAPI, igual que en el prototipo.
+        using MMDevice device = FindCableOutputDevice()
+            ?? throw new InvalidOperationException(
+                "no encontré 'CABLE Input'. Instala VB-CABLE.");
 
-        Console.WriteLine($"Runtime: .NET {Environment.Version} ({Environment.OSVersion})");
-        Console.WriteLine();
+        int sampleRate = PickSampleRate(device);
+        Console.WriteLine($"Salida: {device.FriendlyName}");
+        Console.WriteLine($"Formato: {sampleRate} Hz, mono");
 
-        // NAudio: enumeración de salidas y lectura/escritura de WAV.
-        IReadOnlyList<WaveOutCapabilities> devices = GetOutputDevices();
-        if (devices.Count == 0)
-        {
-            PrintFail("NAudio: no se encontraron dispositivos de salida.");
-            allOk = false;
-        }
-        else
-        {
-            PrintOk($"NAudio {typeof(WaveOut).Assembly.GetName().Version}: {devices.Count} salida(s) detectada(s).");
-        }
-
-        int? cable = FindCableOutputDevice();
-        if (cable is null)
-        {
-            PrintWarn("VB-CABLE no detectado. Instálalo para probar el enrutamiento hacia Handy.");
-        }
-        else
-        {
-            PrintOk($"VB-CABLE: {GetDeviceName(cable.Value)} (índice {cable.Value}).");
-        }
-
-        // System.Speech: voces SAPI y síntesis a WAV en memoria.
-        using SpeechSynthesizer synthesizer = new();
-        List<InstalledVoice> voices = synthesizer
-            .GetInstalledVoices()
-            .Where(voice => voice.Enabled)
-            .ToList();
-
-        if (voices.Count == 0)
-        {
-            PrintFail("System.Speech: no hay voces instaladas.");
-            allOk = false;
-        }
-        else
-        {
-            PrintOk($"System.Speech: {voices.Count} voz(es) disponible(s) " +
-                    $"({string.Join(", ", voices.Select(voice => voice.VoiceInfo.Name))}).");
-        }
-
-        try
-        {
-            using MemoryStream wav = SynthesizeWav("Verificación del receptor.", SpeechSampleRates[0]);
-            using WaveFileReader reader = new(wav);
-            WaveFormat format = reader.WaveFormat;
-
-            if (format.Encoding != WaveFormatEncoding.Pcm
-                || format.BitsPerSample != SampleWidthBytes * 8
-                || format.Channels != 1)
-            {
-                throw new InvalidOperationException(
-                    $"formato inesperado: {format.Encoding}, {format.BitsPerSample} bits, " +
-                    $"{format.Channels} canal(es).");
-            }
-
-            PrintOk($"Síntesis + NAudio: WAV PCM de {format.SampleRate} Hz, " +
-                    $"{format.BitsPerSample} bits, {reader.TotalTime.TotalSeconds:0.0} s.");
-        }
-        catch (Exception error)
-        {
-            PrintFail($"Síntesis de voz: {error.Message}");
-            allOk = false;
-        }
-
-        Console.WriteLine();
-        if (allOk)
-        {
-            Console.WriteLine("Verificación completada. Prueba la reproducción con: --play");
-            if (cable is not null)
-            {
-                Console.WriteLine("Por defecto se reproducirá en VB-CABLE; usa --device para cambiarlo.");
-            }
-
-            return 0;
-        }
-
-        Console.Error.WriteLine("La verificación encontró problemas.");
-        return 1;
+        using MemoryStream wav = SynthesizeWav(text, sampleRate);
+        PlayWav(wav, device);
     }
 
-    private static int PlayText(Options options)
-    {
-        int device = ResolveOutputDevice(options.Device);
-        WaveOutCapabilities capabilities = WaveOut.GetCapabilities(device);
-        (int sampleRate, int channels) = PickPlaybackFormat(capabilities);
-
-        Console.WriteLine($"Salida: {capabilities.ProductName} (índice {device})");
-        Console.WriteLine($"Formato: {sampleRate} Hz, {channels} canal(es)");
-
-        using MemoryStream wav = SynthesizeWav(options.Text, sampleRate);
-        PlayWav(wav, device, channels);
-
-        Console.WriteLine("Reproducido.");
-        return 0;
-    }
-
-    private static void PlayWav(Stream wavStream, int device, int targetChannels)
+    private static void PlayWav(Stream wavStream, MMDevice device)
     {
         wavStream.Position = 0;
 
         using WaveFileReader reader = new(wavStream);
-        ISampleProvider samples = reader.ToSampleProvider();
-
-        if (reader.WaveFormat.Channels == 1 && targetChannels == 2)
+        ISampleProvider samples = new OffsetSampleProvider(reader.ToSampleProvider())
         {
-            samples = new MonoToStereoSampleProvider(samples);
-        }
-        else if (reader.WaveFormat.Channels == 2 && targetChannels == 1)
-        {
-            samples = new StereoToMonoSampleProvider(samples);
-        }
+            DelayBy = LeadingSilence,
+            LeadOut = TrailingSilence,
+        };
 
-        using WaveOutEvent output = new() { DeviceNumber = device };
+        // WASAPI en modo compartido convierte mono a los canales y la
+        // frecuencia que use el dispositivo.
+        using WasapiOut output = new(device, AudioClientShareMode.Shared, true, 200);
         using ManualResetEventSlim stopped = new(false);
         Exception? playbackError = null;
 
@@ -183,17 +86,36 @@ internal static class Program
         output.Init(new SampleToWaveProvider16(samples));
         output.Play();
 
-        TimeSpan timeout = reader.TotalTime + TimeSpan.FromSeconds(5);
+        TimeSpan timeout = reader.TotalTime + LeadingSilence + TrailingSilence
+            + TimeSpan.FromSeconds(5);
         if (!stopped.Wait(timeout))
         {
             output.Stop();
-            throw new TimeoutException($"la reproducción no terminó en {timeout.TotalSeconds:0} s.");
+            throw new TimeoutException(
+                $"la reproducción no terminó en {timeout.TotalSeconds:0} s.");
         }
 
         if (playbackError is not null)
         {
-            throw new InvalidOperationException($"la reproducción falló: {playbackError.Message}");
+            throw new InvalidOperationException(
+                $"la reproducción falló: {playbackError.Message}");
         }
+    }
+
+    private static MMDevice? FindCableOutputDevice()
+    {
+        using MMDeviceEnumerator devices = new();
+        return devices
+            .EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)
+            .FirstOrDefault(device => LooksLikeCable(device.FriendlyName));
+    }
+
+    private static int PickSampleRate(MMDevice device)
+    {
+        int deviceRate = device.AudioClient.MixFormat.SampleRate;
+        return Math.Abs(48000 - deviceRate) <= Math.Abs(44100 - deviceRate)
+            ? 48000
+            : 44100;
     }
 
     private static MemoryStream SynthesizeWav(string text, int sampleRate)
@@ -203,8 +125,8 @@ internal static class Program
             AudioBitsPerSample.Sixteen,
             AudioChannel.Mono);
 
-        // SetOutputToAudioStream no escribe cabecera WAV; usar un archivo
-        // temporal (igual que el prototipo en Python) garantiza un WAV válido.
+        // System.Speech no escribe cabecera WAV al usar un stream; un archivo
+        // temporal garantiza un WAV válido, igual que en el prototipo.
         string path = Path.Combine(
             Path.GetTempPath(),
             $"receptor-{Guid.NewGuid():N}.wav");
@@ -233,115 +155,6 @@ internal static class Program
         }
     }
 
-    private static (int SampleRate, int Channels) PickPlaybackFormat(
-        WaveOutCapabilities capabilities)
-    {
-        // Channels suele ser -1 en algunos drivers; asumimos estero en ese caso.
-        int preferredChannels = capabilities.Channels == 1 ? 1 : 2;
-        (int SampleRate, int Channels)[] candidates = preferredChannels == 2
-            ? [(48000, 2), (44100, 2), (48000, 1), (44100, 1)]
-            : [(48000, 1), (44100, 1)];
-
-        foreach ((int rate, int channels) in candidates)
-        {
-            if (capabilities.SupportsWaveFormat(GetSupportedFormat(rate, channels)))
-            {
-                return (rate, channels);
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"'{capabilities.ProductName}' no acepta 48000 ni 44100 Hz en PCM de 16 bits.");
-    }
-
-    private static SupportedWaveFormat GetSupportedFormat(int sampleRate, int channels)
-    {
-        return (sampleRate, channels) switch
-        {
-            (48000, 2) => SupportedWaveFormat.WAVE_FORMAT_48S16,
-            (48000, 1) => SupportedWaveFormat.WAVE_FORMAT_48M16,
-            (44100, 2) => SupportedWaveFormat.WAVE_FORMAT_44S16,
-            (44100, 1) => SupportedWaveFormat.WAVE_FORMAT_44M16,
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(sampleRate),
-                $"formato no soportado: {sampleRate} Hz, {channels} canal(es)."),
-        };
-    }
-
-    private static int ResolveOutputDevice(string? spec)
-    {
-        if (spec is null)
-        {
-            int? cable = FindCableOutputDevice();
-            if (cable is null)
-            {
-                throw new InvalidOperationException(
-                    "no encontré 'CABLE Input'. Instala VB-CABLE o usa --list-devices y --device.");
-            }
-
-            return cable.Value;
-        }
-
-        if (int.TryParse(spec, out int index))
-        {
-            if (!IsOutputDevice(index))
-            {
-                throw new InvalidOperationException(
-                    $"el dispositivo {index} no es una salida válida. Usa --list-devices.");
-            }
-
-            return index;
-        }
-
-        for (int i = 0; i < WaveOut.DeviceCount; i++)
-        {
-            WaveOutCapabilities capabilities = WaveOut.GetCapabilities(i);
-            if (capabilities.ProductName.Contains(spec, StringComparison.OrdinalIgnoreCase))
-            {
-                return i;
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"no encontré una salida que coincida con '{spec}'. Usa --list-devices.");
-    }
-
-    private static bool IsOutputDevice(int index)
-    {
-        return index >= 0 && index < WaveOut.DeviceCount;
-    }
-
-    private static IReadOnlyList<WaveOutCapabilities> GetOutputDevices()
-    {
-        List<WaveOutCapabilities> devices = [];
-
-        for (int i = 0; i < WaveOut.DeviceCount; i++)
-        {
-            devices.Add(WaveOut.GetCapabilities(i));
-        }
-
-        return devices;
-    }
-
-    private static int? FindCableOutputDevice()
-    {
-        for (int i = 0; i < WaveOut.DeviceCount; i++)
-        {
-            WaveOutCapabilities capabilities = WaveOut.GetCapabilities(i);
-            if (LooksLikeCable(capabilities.ProductName))
-            {
-                return i;
-            }
-        }
-
-        return null;
-    }
-
-    private static string GetDeviceName(int index)
-    {
-        return WaveOut.GetCapabilities(index).ProductName;
-    }
-
     private static bool LooksLikeCable(string name)
     {
         name = name.ToLowerInvariant();
@@ -352,50 +165,6 @@ internal static class Program
                 && name.Contains("cable", StringComparison.Ordinal));
     }
 
-    private static void ListOutputDevices()
-    {
-        Console.WriteLine("Dispositivos de salida:");
-
-        int found = 0;
-        for (int i = 0; i < WaveOut.DeviceCount; i++)
-        {
-            WaveOutCapabilities capabilities = WaveOut.GetCapabilities(i);
-            found++;
-
-            string marker = LooksLikeCable(capabilities.ProductName) ? " [VB-CABLE]" : "";
-            string channels = capabilities.Channels > 0
-                ? $"{capabilities.Channels} canales"
-                : "canales desconocidos";
-
-            Console.WriteLine($"  {i,3}  {capabilities.ProductName}{marker} ({channels})");
-        }
-
-        if (found == 0)
-        {
-            Console.WriteLine("  (ninguno)");
-        }
-    }
-
-    private static void PrintHelp()
-    {
-        Console.WriteLine("Receptor C# para Cellphone Speaker.");
-        Console.WriteLine();
-        Console.WriteLine("Uso: receptor [--check | --list-devices | --play [--device NOMBRE|ÍNDICE] [--text TEXTO]]");
-        Console.WriteLine();
-        Console.WriteLine("  (sin opciones), --check   Verifica dependencias, dispositivos y voces.");
-        Console.WriteLine("  -l, --list-devices        Lista los dispositivos de salida.");
-        Console.WriteLine("  --play                    Sintetiza y reproduce el texto (por defecto en VB-CABLE).");
-        Console.WriteLine("  -d, --device NOMBRE|ÍNDICE  Salida a usar con --play.");
-        Console.WriteLine("  -t, --text TEXTO          Texto a reproducir con --play.");
-        Console.WriteLine("  -h, --help                Muestra esta ayuda.");
-    }
-
-    private static void PrintOk(string message) => Console.WriteLine($"[OK]   {message}");
-
-    private static void PrintWarn(string message) => Console.WriteLine($"[WARN] {message}");
-
-    private static void PrintFail(string message) => Console.WriteLine($"[FAIL] {message}");
-
     private static void ConfigureConsole()
     {
         try
@@ -405,69 +174,6 @@ internal static class Program
         catch (IOException)
         {
             // La consola no admite cambiar la codificación; seguimos con la actual.
-        }
-    }
-
-    private sealed record Options(
-        bool ListDevices,
-        bool Play,
-        bool ShowHelp,
-        string? Device,
-        string Text)
-    {
-        public static Options Parse(string[] args)
-        {
-            bool listDevices = false;
-            bool play = false;
-            bool showHelp = false;
-            string? device = null;
-            string text = DefaultText;
-
-            for (int i = 0; i < args.Length; i++)
-            {
-                switch (args[i])
-                {
-                    case "--check":
-                        // Es la acción por defecto.
-                        break;
-
-                    case "-l" or "--list-devices":
-                        listDevices = true;
-                        break;
-
-                    case "--play":
-                        play = true;
-                        break;
-
-                    case "-h" or "--help":
-                        showHelp = true;
-                        break;
-
-                    case "-d" or "--device":
-                        device = ReadValue(args, ref i, "--device");
-                        break;
-
-                    case "-t" or "--text":
-                        text = ReadValue(args, ref i, "--text");
-                        break;
-
-                    default:
-                        throw new ArgumentException(
-                            $"opción desconocida: '{args[i]}'. Usa --help.");
-                }
-            }
-
-            return new Options(listDevices, play, showHelp, device, text);
-        }
-
-        private static string ReadValue(string[] args, ref int index, string option)
-        {
-            if (index + 1 >= args.Length)
-            {
-                throw new ArgumentException($"falta el valor de {option}.");
-            }
-
-            return args[++index];
         }
     }
 }

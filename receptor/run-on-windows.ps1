@@ -6,9 +6,7 @@
     Se puede lanzar desde una terminal de Windows o desde WSL mediante
     run-from-wsl.sh. Los argumentos se pasan tal cual al receptor:
 
-        .\run-on-windows.ps1 --check
-        .\run-on-windows.ps1 --list-devices
-        .\run-on-windows.ps1 --play --text "hola"
+        .\run-on-windows.ps1 --text "hola mundo"
 #>
 param(
     [Parameter(ValueFromRemainingArguments = $true)]
