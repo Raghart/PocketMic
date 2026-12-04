@@ -101,10 +101,6 @@ Opciones:
 
 También se puede compilar y ejecutar desde Windows con `receptor\run-on-windows.ps1` (requiere el SDK de .NET 8 en Windows).
 
-## Estado del proyecto
-
-🚧 En desarrollo. Existen las decisiones de diseño, el prototipo en Python para validar VB-CABLE y la base del receptor en C# con sus dependencias verificadas.
-
 ## Requisitos
 
 - Android (versión mínima por definir).
