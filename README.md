@@ -9,7 +9,7 @@ El proyecto se compone de dos aplicaciones:
 | Componente | Plataforma | Rol |
 | --- | --- | --- |
 | **Emisor** | Android (Kotlin) | Captura el micrófono y envía el audio por una red local |
-| **Receptor** | PC (Go) | Recibe el audio y lo reproduce |
+| **Receptor** | PC (C# / .NET 8) | Recibe el audio y lo reproduce |
 
 Flujo básico:
 
@@ -28,27 +28,27 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - Captura con `AudioRecord`.
   - Envío con `DatagramSocket`.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada.
-- **Receptor en Go** Compila a un ejecutable pequeño, las goroutines manejan la concurrencia de forma natural, buen soporte de UDP y bajo consumo de memoria.
-  - Alternativa considerada: Python (más rápido de prototipar, pero menos práctico para distribuir).
+- **Receptor en C# (.NET 8, Windows).** Usa [NAudio](https://github.com/naudio/NAudio) para enumerar y reproducir audio en las salidas de Windows, y `System.Speech` para las voces SAPI. Encaja con VB-CABLE y Handy, y se distribuye como aplicación .NET.
+  - Alternativas consideradas: Go (el plan original, pero con más trabajo para integrarse con el audio de Windows) y Python (solo como prototipo de validación).
 - **Formato de audio:** PCM 16 bits, mono, con paquetes pequeños (pendiente de definir frecuencia de muestreo y tamaño exacto).
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
 
 ## Prototipo del receptor en Python (Windows)
 
-Antes de escribir el receptor definitivo en Go, la carpeta [`receptor/`](receptor/) aloja un prototipo experimental en Python para validar el flujo de audio con [VB-CABLE](https://vb-audio.com/Cable/) en Windows. VB-CABLE expone un dispositivo de reproducción y otro de grabación; el prototipo los usa para comprobar que el audio se pueda enrutar y detectar como micrófono.
+La carpeta [`receptor_python/`](receptor_python/) conserva el prototipo experimental en Python que validó el flujo de audio con [VB-CABLE](https://vb-audio.com/Cable/) en Windows. VB-CABLE expone un dispositivo de reproducción y otro de grabación; el prototipo los usa para comprobar que el audio se pueda enrutar y detectar como micrófono. El receptor definitivo ya no usa Python.
 
 - Requiere **Python 3.12 para Windows**.
-- La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
-- Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
+- La única dependencia es `sounddevice` (ver [`receptor_python/requirements.txt`](receptor_python/requirements.txt)).
+- Instalación: `py -3.12 -m pip install -r receptor_python/requirements.txt`.
 
 ### Probar el enrutamiento de voz
 
-[`receptor/prototipo.py`](receptor/prototipo.py) convierte el texto que escribes en voz con la API de voz integrada de Windows (SAPI, sin dependencias extra), reproduce el audio con `sounddevice` en la entrada de **VB-CABLE** y deja que Handy lo escuche desde **CABLE Output**. El script detecta automáticamente esa salida; según la instalación puede aparecer como `CABLE Input` o como `Output (VB-Audio Point)`.
+[`receptor_python/prototipo.py`](receptor_python/prototipo.py) convierte el texto que escribes en voz con la API de voz integrada de Windows (SAPI, sin dependencias extra), reproduce el audio con `sounddevice` en la entrada de **VB-CABLE** y deja que Handy lo escuche desde **CABLE Output**. El script detecta automáticamente esa salida; según la instalación puede aparecer como `CABLE Input` o como `Output (VB-Audio Point)`.
 
 Como WSL no puede abrir dispositivos de audio de Windows, el script debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
 
 ```bash
-py.exe -3.12 receptor/prototipo.py
+py.exe -3.12 receptor_python/prototipo.py
 ```
 
 Opciones útiles:
@@ -65,26 +65,52 @@ Este script necesita el Python de Windows, porque WSL no puede abrir los
 dispositivos de audio de Windows. Se puede lanzar desde una terminal WSL
 usando el intérprete de Windows:
 
-    py.exe -3.12 receptor/prototipo.py
+    py.exe -3.12 receptor_python/prototipo.py
 
 Ejemplos:
 
-    py.exe -3.12 receptor/prototipo.py
-    py.exe -3.12 receptor/prototipo.py --text "hola mundo"
-    py.exe -3.12 receptor/prototipo.py --list-devices
-    py.exe -3.12 receptor/prototipo.py --device "CABLE Input"
+    py.exe -3.12 receptor_python/prototipo.py
+    py.exe -3.12 receptor_python/prototipo.py --text "hola mundo"
+    py.exe -3.12 receptor_python/prototipo.py --list-devices
+    py.exe -3.12 receptor_python/prototipo.py --device "CABLE Input"
 
-Este prototipo es solo para pruebas: el receptor definitivo seguirá siendo en Go.
+Este prototipo es solo para pruebas de validación; el receptor definitivo está en C#.
+
+## Receptor en C# (etapa inicial)
+
+La carpeta [`receptor/`](receptor/) contiene el proyecto .NET 8 del receptor definitivo. Por ahora implementa la base y la verificación del entorno, todavía sin recepción UDP.
+
+Dependencias (ver [`receptor/Receptor.csproj`](receptor/Receptor.csproj)):
+
+- **NAudio 2.2.1**: enumeración de salidas, reproducción y lectura de WAV.
+- **System.Speech 8.0.0**: voces SAPI de Windows para las pruebas de audio.
+
+Verificación desde WSL (compila en Linux y ejecuta con el .NET de Windows mediante interop, porque WSL no puede abrir el audio de Windows):
+
+```bash
+receptor/run-from-wsl.sh --check
+```
+
+Opciones:
+
+- `--check`: comprueba las dependencias, las salidas de audio, VB-CABLE y las voces instaladas. Es la acción por defecto.
+- `--list-devices`: lista las salidas y marca VB-CABLE.
+- `--play`: sintetiza y reproduce una frase (por defecto en VB-CABLE).
+- `--device NOMBRE|ÍNDICE`: elige la salida para `--play`.
+- `--text TEXTO`: cambia la frase de `--play`.
+
+También se puede compilar y ejecutar desde Windows con `receptor\run-on-windows.ps1` (requiere el SDK de .NET 8 en Windows).
 
 ## Estado del proyecto
 
-🚧 En desarrollo. Existen las decisiones de diseño, la estructura inicial y el entorno del prototipo en Python para validar VB-CABLE.
+🚧 En desarrollo. Existen las decisiones de diseño, el prototipo en Python para validar VB-CABLE y la base del receptor en C# con sus dependencias verificadas.
 
 ## Requisitos
 
 - Android (versión mínima por definir).
-- Go instalado para compilar el receptor.
-- Python 3.12 en Windows para el prototipo del receptor.
+- .NET 8 SDK en WSL para compilar el receptor.
+- .NET 8 (runtime de escritorio) en Windows para ejecutarlo; el SDK solo hace falta si se compila allí con `run-on-windows.ps1`.
+- Python 3.12 en Windows solo si se quiere usar el prototipo antiguo.
 - Teléfono y PC en la misma red WiFi.
 
 ## Licencia

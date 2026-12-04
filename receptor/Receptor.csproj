@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- Permite restaurar y compilar el proyecto desde Linux/WSL. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>receptor</AssemblyName>
+    <RootNamespace>Receptor</RootNamespace>
+    <!--
+      El SDK 8 no sabe leer repositorios Git con formato de objetos SHA-256
+      (extensión objectformat). No necesitamos la información de Git para
+      compilar, así que desactivamos esa consulta.
+    -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reproducción de audio y lectura de WAV en Windows (equivalente a sounddevice + wave). -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- Voces SAPI de Windows (equivalente al System.Speech usado por PowerShell). -->
+    <PackageReference Include="System.Speech" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
