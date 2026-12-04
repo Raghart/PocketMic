@@ -1,5 +1,4 @@
-# Artefactos de compilación de .NET
-bin/
-obj/
-*.user
-.vs/
+# Entorno virtual y cachés de Python (no son código)
+.venv/
+__pycache__/
+*.py[cod]

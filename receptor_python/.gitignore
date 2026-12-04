@@ -1,4 +1,0 @@
-# Entorno virtual y cachés de Python (no son código)
-.venv/
-__pycache__/
-*.py[cod]
