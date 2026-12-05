@@ -1,17 +1,35 @@
-# app_movil
+# app_movil — Emisor (Flutter)
 
-A new Flutter project.
+Emisor del proyecto [Cellphone Speaker](../README.md): app Android en Flutter
+que capturará la voz del usuario y la transmitirá en streaming por UDP al
+receptor de la PC.
 
-## Getting Started
+## Estado actual
 
-This project is a starting point for a Flutter application.
+Solo está el proyecto Flutter inicial generado con `flutter create` (app de
+ejemplo con un contador). **Todavía no graba audio ni envía UDP.**
 
-A few resources to get you started if this is your first Flutter project:
+## Objetivo
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Capturar el micrófono del teléfono.
+- Empaquetar el audio y enviarlo por UDP a la IP/puerto del receptor.
+- Seguir capturando con la pantalla apagada mediante un servicio en primer
+  plano (pendiente).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+El formato de audio y el protocolo deben coincidir con el receptor; consulta el
+[README principal](../README.md).
+
+## Ejecución
+
+Requiere el SDK de Flutter y un dispositivo o emulador Android:
+
+```bash
+flutter pub get
+flutter run
+```
+
+## Pendiente de definir
+
+- Plugin o paquete para capturar el micrófono.
+- Envío UDP en Dart puro o mediante canal nativo.
+- Frecuencia de muestreo y tamaño de paquete.

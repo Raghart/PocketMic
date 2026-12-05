@@ -1,4 +1,4 @@
 # TODO
 
-1. Create frontend files with Kotliv for android.
-2. Refactor the receptor to make it work with UDP to transmit the data to the VB cable. 
+1. Desarrollar el emisor en Flutter dentro de `app_movil/`: grabar la voz del usuario y transmitirla en streaming por UDP.
+2. Refactorizar el receptor para recibir audio por UDP y reproducirlo en VB-CABLE.
