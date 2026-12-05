@@ -1,6 +1,6 @@
 # Cellphone Speaker
 
-Usar un teléfono Android como micrófono inalámbrico a través de la red WiFi local. El teléfono captura el audio y lo envía a la PC, que lo reproduce (y más adelante podría exponerlo como micrófono virtual).
+Usar un teléfono Android como micrófono inalámbrico a través de la red WiFi local. El teléfono captura el audio y lo envía a la PC, que lo reproduce.
 
 ## Cómo funciona
 
@@ -9,7 +9,7 @@ El proyecto se compone de dos aplicaciones:
 | Componente | Plataforma | Rol |
 | --- | --- | --- |
 | **Emisor** | Android (Kotlin) | Captura el micrófono y envía el audio por una red local |
-| **Receptor** | PC (C# / .NET 8) | Recibe el audio y lo reproduce |
+| **Receptor** | PC (Python 3.12 / Windows) | Recibe el audio y lo reproduce |
 
 Flujo básico:
 
@@ -18,6 +18,9 @@ Flujo básico:
 3. El receptor recibe los paquetes y reproduce el audio.
 
 La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar.
+
+> La recepción UDP del receptor todavía está pendiente. Por ahora el receptor
+> valida la síntesis y la reproducción de audio en Windows.
 
 ## Decisiones de diseño
 
@@ -28,80 +31,57 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - Captura con `AudioRecord`.
   - Envío con `DatagramSocket`.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada.
-- **Receptor en C# (.NET 8, Windows).** Usa [NAudio](https://github.com/naudio/NAudio) para enumerar y reproducir audio en las salidas de Windows, y `System.Speech` para las voces SAPI. Encaja con VB-CABLE y Handy, y se distribuye como aplicación .NET.
-  - Alternativas consideradas: Go (el plan original, pero con más trabajo para integrarse con el audio de Windows) y Python (solo como prototipo de validación).
+- **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
+  - Reproduce en la salida de audio de Windows que se elija, sin requerir un dispositivo virtual.
+  - VB-CABLE queda como opción solo si se quiere exponer el audio como micrófono virtual.
+  - Alternativas consideradas: C# (.NET 8 con NAudio, descartado por su complejidad) y Go (el plan original, con más trabajo para integrarse con el audio de Windows).
 - **Formato de audio:** PCM 16 bits, mono, con paquetes pequeños (pendiente de definir frecuencia de muestreo y tamaño exacto).
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
 
-## Prototipo del receptor en Python (Windows)
+## Receptor en Python (Windows)
 
-La carpeta [`receptor_python/`](receptor_python/) conserva el prototipo experimental en Python que validó el flujo de audio con [VB-CABLE](https://vb-audio.com/Cable/) en Windows. VB-CABLE expone un dispositivo de reproducción y otro de grabación; el prototipo los usa para comprobar que el audio se pueda enrutar y detectar como micrófono. El receptor definitivo ya no usa Python.
+La carpeta [`receptor/`](receptor/) contiene el receptor. Hoy implementa la
+síntesis de voz y la reproducción de audio; la recepción UDP llegará después.
 
 - Requiere **Python 3.12 para Windows**.
-- La única dependencia es `sounddevice` (ver [`receptor_python/requirements.txt`](receptor_python/requirements.txt)).
-- Instalación: `py -3.12 -m pip install -r receptor_python/requirements.txt`.
+- La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
+- Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
 
-### Probar el enrutamiento de voz
-
-[`receptor_python/prototipo.py`](receptor_python/prototipo.py) convierte el texto que escribes en voz con la API de voz integrada de Windows (SAPI, sin dependencias extra), reproduce el audio con `sounddevice` en la entrada de **VB-CABLE** y deja que Handy lo escuche desde **CABLE Output**. El script detecta automáticamente esa salida; según la instalación puede aparecer como `CABLE Input` o como `Output (VB-Audio Point)`.
-
-Como WSL no puede abrir dispositivos de audio de Windows, el script debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
+WSL no puede abrir los dispositivos de audio de Windows, así que el receptor
+debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
 
 ```bash
-py.exe -3.12 receptor_python/prototipo.py
+py.exe -3.12 receptor/prototipo.py
 ```
+
+Sin `--text`, el script pide una línea de texto por cada envío; una línea vacía
+sale.
 
 Opciones útiles:
 
-- `--list-devices`: lista los dispositivos de salida y marca VB-CABLE.
-- `--device NOMBRE|ÍNDICE`: fuerza el dispositivo de salida (por ejemplo, `--device "CABLE Input"`).
-- `--text "palabra"`: envía una sola palabra o frase y termina.
+- `-t`, `--text "palabra"`: sintetiza y reproduce una sola frase y termina.
+- `-d`, `--device NOMBRE|ÍNDICE`: fuerza el dispositivo de salida (por ejemplo,
+  `--device "Altavoces"`).
+- `-l`, `--list-devices`: lista los dispositivos de salida disponibles.
 
-Sin `--text`, el script pide una línea de texto por cada envío; una línea vacía sale. Antes de probar, configura Handy para que use **CABLE Output** como entrada de micrófono.
-
-### Uso del script
-
-Este script necesita el Python de Windows, porque WSL no puede abrir los
-dispositivos de audio de Windows. Se puede lanzar desde una terminal WSL
-usando el intérprete de Windows:
-
-    py.exe -3.12 receptor_python/prototipo.py
-
-Ejemplos:
-
-    py.exe -3.12 receptor_python/prototipo.py
-    py.exe -3.12 receptor_python/prototipo.py --text "hola mundo"
-    py.exe -3.12 receptor_python/prototipo.py --list-devices
-    py.exe -3.12 receptor_python/prototipo.py --device "CABLE Input"
-
-Este prototipo es solo para pruebas de validación; el receptor definitivo está en C#.
-
-## Receptor en C# (etapa inicial)
-
-La carpeta [`receptor/`](receptor/) contiene el proyecto .NET 8 del receptor definitivo. Por ahora implementa la base y la síntesis de voz, todavía sin recepción UDP.
-
-Dependencias (ver [`receptor/Receptor.csproj`](receptor/Receptor.csproj)):
-
-- **NAudio 2.2.1**: reproducción y lectura de WAV.
-- **System.Speech 8.0.0**: voces SAPI de Windows.
-
-El receptor solo acepta `--text` (o `-t`): sintetiza el texto, detecta VB-CABLE automáticamente y lo reproduce en esa salida. No tiene otras opciones de CLI.
-
-Desde WSL (compila en Linux y ejecuta con el .NET de Windows mediante interop, porque WSL no puede abrir el audio de Windows):
+Por defecto el script busca la salida de **VB-CABLE** (`CABLE Input` o
+`Output (VB-Audio Point)`). Si no usas dispositivos virtuales, indica tu salida
+física con `--device`; por ejemplo:
 
 ```bash
-receptor/run-from-wsl.sh --text "hola mundo"
+py.exe -3.12 receptor/prototipo.py --list-devices
+py.exe -3.12 receptor/prototipo.py --device "Altavoces" --text "hola mundo"
 ```
 
-También se puede compilar y ejecutar desde Windows con `receptor\run-on-windows.ps1` (requiere el SDK de .NET 8 en Windows).
+VB-CABLE solo es necesario si quieres que otra aplicación (como Handy) escuche
+el audio como si fuera un micrófono, usando **CABLE Output** como entrada.
 
 ## Requisitos
 
 - Android (versión mínima por definir).
-- .NET 8 SDK en WSL para compilar el receptor.
-- .NET 8 (runtime de escritorio) en Windows para ejecutarlo; el SDK solo hace falta si se compila allí con `run-on-windows.ps1`.
-- Python 3.12 en Windows solo si se quiere usar el prototipo antiguo.
+- Python 3.12 en Windows para ejecutar el receptor.
 - Teléfono y PC en la misma red WiFi.
+- VB-CABLE (opcional) solo si se quiere enrutar el audio a otra aplicación como micrófono virtual.
 
 ## Licencia
 
