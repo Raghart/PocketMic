@@ -29,7 +29,8 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
 - **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`app_movil/`](app_movil/), para tener una base multiplataforma y una UI declarativa.
   - **Estado actual:** solo existe el proyecto Flutter inicial (contador de ejemplo). La captura de micrófono y el envío UDP aún no están implementados.
-  - Captura de audio y envío por UDP: **pendientes de definir** (probablemente mediante un plugin de audio y un socket UDP en Dart, o un canal nativo). Documentar la elección cuando se implemente.
+  - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM. Ya está instalado; la lógica de captura aún no se implementa.
+  - **Envío por UDP:** pendiente de implementar con el `UdpSocket` de `dart:io` (sin dependencias adicionales).
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
@@ -54,10 +55,14 @@ graba audio ni transmite por UDP**. Esta sección documenta el rumbo previsto.
   flutter run
   ```
 
+Dependencias ya instaladas para la captura:
+
+- [`record`](https://pub.dev/packages/record) (`^7.2.0`) para capturar el micrófono.
+- Permiso `android.permission.RECORD_AUDIO` declarado en `android/app/src/main/AndroidManifest.xml`.
+
 Pendiente de definir antes de implementar:
 
-- Paquete/plugin para capturar el micrófono.
-- Cómo se envía el audio por UDP (Dart puro o canal nativo con Kotlin).
+- Cómo se envía el audio por UDP (previsto: `dart:io`).
 - Frecuencia de muestreo y tamaño de paquete (deben coincidir con el receptor).
 - Servicio en primer plano para seguir capturando con la pantalla apagada.
 
