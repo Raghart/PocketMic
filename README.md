@@ -27,7 +27,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 > Estado inicial. Nada está puesto en piedra; esto es una guía, no un contrato.
 
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
-- **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`app_movil/`](app_movil/), para tener una base multiplataforma y una UI declarativa.
+- **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
   - **Estado actual:** solo existe el proyecto Flutter inicial (contador de ejemplo). La captura de micrófono y el envío UDP aún no están implementados.
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM. Ya está instalado; la lógica de captura aún no se implementa.
   - **Envío por UDP:** pendiente de implementar con el `UdpSocket` de `dart:io` (sin dependencias adicionales).
@@ -41,7 +41,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 
 ## Emisor en Flutter (Android)
 
-La carpeta [`app_movil/`](app_movil/) contiene el emisor. Hoy es únicamente el
+La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. Hoy es únicamente el
 proyecto Flutter recién generado (app de ejemplo con un contador): **todavía no
 graba audio ni transmite por UDP**. Esta sección documenta el rumbo previsto.
 
@@ -51,7 +51,7 @@ graba audio ni transmite por UDP**. Esta sección documenta el rumbo previsto.
 - Ejecución durante el desarrollo:
 
   ```bash
-  cd app_movil
+  cd mobile_emisor
   flutter run
   ```
 

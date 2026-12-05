@@ -4,7 +4,7 @@ Guía para agentes que trabajen en este repositorio.
 
 ## Contexto del proyecto
 
-- **Emisor:** app Android en Flutter/Dart, ubicada en [`app_movil/`](app_movil/). Capturará el micrófono del usuario y transmitirá el audio en streaming por UDP.
+- **Emisor:** app Android en Flutter/Dart, ubicada en [`mobile_emisor/`](mobile_emisor/). Capturará el micrófono del usuario y transmitirá el audio en streaming por UDP.
 - **Receptor:** aplicación de escritorio en Python 3.12 para Windows, usando `sounddevice` y la voz SAPI de Windows.
 - El receptor vive en [`receptor/`](receptor/) y se ejecuta con el Python de Windows, no con el de WSL, porque WSL no puede abrir los dispositivos de audio de Windows.
 - **VB-CABLE es obligatorio:** el receptor siempre reproduce en la salida `CABLE Input` y falla si no la encuentra o no puede reproducir en ella. No hay opción para elegir otra salida.
@@ -27,11 +27,11 @@ Guía para agentes que trabajen en este repositorio.
 
 ## Ejecución del emisor (Flutter)
 
-El emisor se desarrolla y ejecuta desde [`app_movil/`](app_movil/) con el SDK de
+El emisor se desarrolla y ejecuta desde [`mobile_emisor/`](mobile_emisor/) con el SDK de
 Flutter, sobre un dispositivo o emulador Android:
 
 ```bash
-cd app_movil
+cd mobile_emisor
 flutter pub get
 flutter run
 ```
