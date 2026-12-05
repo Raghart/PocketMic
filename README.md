@@ -51,7 +51,7 @@ WSL no puede abrir los dispositivos de audio de Windows, así que el receptor
 debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
 
 ```bash
-py.exe -3.12 receptor/prototipo.py
+py.exe -3.12 receptor/receptor.py
 ```
 
 Sin `--text`, el script pide una línea de texto por cada envío; una línea vacía
@@ -68,8 +68,8 @@ enviar nada. Si no encuentra el dispositivo o no consigue abrirlo, termina con
 un error; no usa la salida física de Windows como respaldo.
 
 ```bash
-py.exe -3.12 receptor/prototipo.py --list-devices
-py.exe -3.12 receptor/prototipo.py --text "hola mundo"
+py.exe -3.12 receptor/receptor.py --list-devices
+py.exe -3.12 receptor/receptor.py --text "hola mundo"
 ```
 
 Para que otra aplicación (como Handy) escuche el audio como si fuera un

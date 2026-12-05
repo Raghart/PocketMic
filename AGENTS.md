@@ -30,8 +30,8 @@ El receptor se lanza desde Windows o desde WSL con interop hacia el Python de
 Windows:
 
 ```bash
-py.exe -3.12 receptor/prototipo.py --list-devices
-py.exe -3.12 receptor/prototipo.py --text "hola mundo"
+py.exe -3.12 receptor/receptor.py --list-devices
+py.exe -3.12 receptor/receptor.py --text "hola mundo"
 ```
 
 ## Documentación
