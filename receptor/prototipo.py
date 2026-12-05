@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import wave
 from pathlib import Path
@@ -22,6 +23,19 @@ LEADING_SILENCE_SECONDS = 0.25
 TRAILING_SILENCE_SECONDS = 0.40
 
 SAMPLE_WIDTH_BYTES = 2  # PCM de 16 bits.
+
+# VB-CABLE aparece una vez por cada host API de PortAudio. Preferimos las APIs
+# que mejor manejan la reproducción en Windows; el resto solo se prueban si
+# las primeras fallan.
+HOST_API_PREFERENCE = (
+    "Windows WASAPI",
+    "Windows WDM-KS",
+    "Windows DirectSound",
+    "MME",
+)
+
+# Duración del silencio con el que comprobamos que VB-CABLE puede reproducir.
+PROBE_DURATION_SECONDS = 0.10
 
 # El texto y las rutas se pasan por variables de entorno para no tener que
 # escaparlos dentro del script de PowerShell.
@@ -80,51 +94,78 @@ def list_output_devices() -> None:
         )
 
 
-def _find_output_device(fragment: str) -> int | None:
-    """Busca un dispositivo de salida cuyo nombre contenga `fragment`."""
-    fragment = fragment.casefold()
-    for index, info in enumerate(sd.query_devices()):
-        if info["max_output_channels"] <= 0:
-            continue
-        if fragment in info["name"].casefold():
-            return index
-    return None
-
-
-def _find_cable_output_device() -> int | None:
-    """Busca el dispositivo de reproducción de VB-CABLE."""
+def _find_cable_output_devices() -> list[int]:
+    """Devuelve todas las salidas que corresponden a VB-CABLE (una por host API)."""
+    candidates = []
     for index, info in enumerate(sd.query_devices()):
         if info["max_output_channels"] <= 0:
             continue
         if _looks_like_cable(info["name"]):
-            return index
-    return None
+            candidates.append(index)
+    return candidates
 
 
-def resolve_output_device(spec: str | None) -> int:
-    """Devuelve el índice del dispositivo de salida a usar."""
-    if spec is None:
-        device = _find_cable_output_device()
-        if device is None:
-            raise RuntimeError(
-                "No encontré 'CABLE Input'. Instala VB-CABLE o usa "
-                "--list-devices y --device para elegir una salida."
-            )
-        return device
+def _host_api_name(device: int) -> str:
+    """Nombre del host API de PortAudio al que pertenece `device`."""
+    info = sd.query_devices(device)
+    return str(sd.query_hostapis(info["hostapi"])["name"])
 
-    try:
-        device = int(spec)
-    except ValueError:
-        device = _find_output_device(spec)
-        if device is None:
-            raise RuntimeError(
-                f"No encontré un dispositivo de salida que coincida con {spec!r}."
-            )
 
+def _cable_candidate_rank(device: int) -> int:
+    """Ordena las variantes de VB-CABLE según el host API más conveniente."""
+    host_api = _host_api_name(device)
+    for rank, preferred in enumerate(HOST_API_PREFERENCE):
+        if preferred in host_api:
+            return rank
+    return len(HOST_API_PREFERENCE)
+
+
+def _validate_cable_output(device: int, sample_rate: int, channels: int) -> None:
+    """Comprueba que el dispositivo es VB-CABLE y que puede reproducir audio."""
     info = sd.query_devices(device)
     if info["max_output_channels"] <= 0:
-        raise RuntimeError(f"El dispositivo {device} no es un dispositivo de salida.")
-    return device
+        raise RuntimeError("no es un dispositivo de salida")
+    if not _looks_like_cable(info["name"]):
+        raise RuntimeError("no es una salida de VB-CABLE")
+
+    _play_audio_bytes(
+        bytes(int(sample_rate * PROBE_DURATION_SECONDS) * SAMPLE_WIDTH_BYTES * channels),
+        device=device,
+        sample_rate=sample_rate,
+        channels=channels,
+    )
+
+
+def resolve_cable_output() -> tuple[int, int, int]:
+    """Elige y valida la salida de VB-CABLE. Falla si no hay una utilizable."""
+    candidates = _find_cable_output_devices()
+    if not candidates:
+        raise RuntimeError(
+            "No encontré la salida de VB-CABLE ('CABLE Input'). Instala el "
+            "driver, activa 'CABLE Input' como dispositivo de reproducción y "
+            "revisa --list-devices."
+        )
+
+    candidates.sort(key=_cable_candidate_rank)
+    failures = []
+    for device in candidates:
+        info = sd.query_devices(device)
+        label = f"{info['name']} [{_host_api_name(device)}]"
+        try:
+            sample_rate, channels = pick_playback_format(device)
+            _validate_cable_output(device, sample_rate, channels)
+        except (RuntimeError, sd.PortAudioError) as error:
+            failures.append(f"  - {label}: {error}")
+            continue
+        return device, sample_rate, channels
+
+    detail = "\n".join(failures)
+    raise RuntimeError(
+        "Encontré VB-CABLE, pero no pude comunicarme con 'CABLE Input':\n"
+        f"{detail}\n"
+        "Revisa que el dispositivo no esté deshabilitado ni en uso por otra "
+        "aplicación, y que acepte 48000 o 44100 Hz."
+    )
 
 
 def pick_playback_format(device: int) -> tuple[int, int]:
@@ -203,8 +244,74 @@ def _convert_channels(data: bytes, source: int, target: int) -> bytes:
     return converted.tobytes()
 
 
+def _play_audio_bytes(
+    audio: bytes,
+    *,
+    device: int,
+    sample_rate: int,
+    channels: int,
+) -> None:
+    """Reproduce PCM de 16 bits y falla si VB-CABLE no consume todo el audio."""
+    total = len(audio)
+    if total == 0:
+        raise RuntimeError("No hay audio para reproducir.")
+
+    position = 0
+    underflow = threading.Event()
+    finished = threading.Event()
+
+    def callback(
+        outdata: Any,
+        _frames: int,
+        _time_info: Any,
+        status: sd.CallbackFlags,
+    ) -> None:
+        nonlocal position
+
+        if status:
+            if status.output_underflow:
+                underflow.set()
+            elif not status.priming_output:
+                print(f"Advertencia de audio: {status}", file=sys.stderr)
+
+        end = min(position + len(outdata), total)
+        chunk = audio[position:end]
+        outdata[: len(chunk)] = chunk
+        if len(chunk) < len(outdata):
+            outdata[len(chunk) :] = bytes(len(outdata) - len(chunk))
+        position += len(chunk)
+
+        if position >= total:
+            finished.set()
+
+    # WDM-KS (el host API con el que suele aparecer VB-CABLE) no soporta la
+    # API de escritura bloqueante, así que alimentamos el stream por callback.
+    frame_bytes = SAMPLE_WIDTH_BYTES * channels
+    expected_seconds = total / (sample_rate * frame_bytes)
+
+    with sd.RawOutputStream(
+        samplerate=sample_rate,
+        channels=channels,
+        dtype="int16",
+        device=device,
+        callback=callback,
+    ) as stream:
+        if not finished.wait(expected_seconds + 5.0):
+            raise RuntimeError(
+                "VB-CABLE dejó de responder mientras reproducía el audio."
+            )
+        # Deja que PortAudio termine de reproducir lo que queda en el buffer.
+        time.sleep(float(stream.latency) + 0.3)
+
+    if underflow.is_set():
+        raise RuntimeError(
+            "VB-CABLE sufrió un desbordamiento de salida (output underflow) "
+            "durante la reproducción."
+        )
+
+
 def play_wav(wav_path: Path, device: int, channels: int) -> None:
-    """Reproduce un WAV por el dispositivo indicado, esperando a que termine."""
+    """Reproduce un WAV por VB-CABLE, esperando a que termine."""
     with wave.open(str(wav_path), "rb") as wav_file:
         if wav_file.getsampwidth() != SAMPLE_WIDTH_BYTES:
             raise RuntimeError("Se esperaba audio PCM de 16 bits.")
@@ -217,44 +324,13 @@ def play_wav(wav_path: Path, device: int, channels: int) -> None:
     frame_bytes = SAMPLE_WIDTH_BYTES * channels
     leading = bytes(int(sample_rate * LEADING_SILENCE_SECONDS) * frame_bytes)
     trailing = bytes(int(sample_rate * TRAILING_SILENCE_SECONDS) * frame_bytes)
-    audio = leading + data + trailing
 
-    # WDM-KS (el host API con el que suele aparecer VB-CABLE) no soporta la
-    # API de escritura bloqueante, así que alimentamos el stream por callback.
-    position = 0
-    total = len(audio)
-
-    def callback(
-        outdata: Any,
-        _frames: int,
-        _time_info: Any,
-        status: sd.CallbackFlags,
-    ) -> None:
-        nonlocal position
-
-        if status:
-            print(f"Advertencia de audio: {status}", file=sys.stderr)
-
-        end = min(position + len(outdata), total)
-        chunk = audio[position:end]
-        outdata[: len(chunk)] = chunk
-        if len(chunk) < len(outdata):
-            outdata[len(chunk) :] = bytes(len(outdata) - len(chunk))
-        position += len(chunk)
-
-    with sd.RawOutputStream(
-        samplerate=sample_rate,
-        channels=channels,
-        dtype="int16",
+    _play_audio_bytes(
+        leading + data + trailing,
         device=device,
-        callback=callback,
-    ) as stream:
-        expected_seconds = total / (sample_rate * frame_bytes)
-        deadline = time.monotonic() + expected_seconds + 5.0
-        while position < total and time.monotonic() < deadline:
-            time.sleep(0.05)
-        # Deja que PortAudio termine de reproducir lo que queda en el buffer.
-        time.sleep(float(stream.latency) + 0.3)
+        sample_rate=sample_rate,
+        channels=channels,
+    )
 
 
 def send_text(text: str, device: int, sample_rate: int, channels: int) -> None:
@@ -274,17 +350,12 @@ def _configure_output_encoding() -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Envía texto convertido en voz a VB-CABLE con sounddevice.",
+        description="Envía texto convertido en voz a VB-CABLE (siempre).",
     )
     parser.add_argument(
         "-t",
         "--text",
         help="Texto a enviar una sola vez. Sin esta opción se pide por consola.",
-    )
-    parser.add_argument(
-        "-d",
-        "--device",
-        help="Índice o parte del nombre del dispositivo de salida.",
     )
     parser.add_argument(
         "-l",
@@ -304,9 +375,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        device = resolve_output_device(args.device)
+        device, sample_rate, channels = resolve_cable_output()
         info = sd.query_devices(device)
-        sample_rate, channels = pick_playback_format(device)
     except (RuntimeError, sd.PortAudioError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

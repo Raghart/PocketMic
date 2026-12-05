@@ -7,7 +7,7 @@ Guía para agentes que trabajen en este repositorio.
 - **Emisor:** app Android en Kotlin (captura de micrófono y envío por UDP).
 - **Receptor:** aplicación de escritorio en Python 3.12 para Windows, usando `sounddevice` y la voz SAPI de Windows.
 - El receptor vive en [`receptor/`](receptor/) y se ejecuta con el Python de Windows, no con el de WSL, porque WSL no puede abrir los dispositivos de audio de Windows.
-- **VB-CABLE es opcional:** el receptor reproduce directamente en cualquier salida de Windows elegida con `--device`. Solo se necesita VB-CABLE si se quiere exponer el audio como micrófono virtual a otra aplicación.
+- **VB-CABLE es obligatorio:** el receptor siempre reproduce en la salida `CABLE Input` y falla si no la encuentra o no puede reproducir en ella. No hay opción para elegir otra salida.
 - Antes de asumir detalles de arquitectura, protocolo o formato de audio, consulta el [README.md](README.md). Es la fuente de verdad sobre las decisiones de diseño.
 - La recepción UDP todavía no está implementada en el receptor; por ahora valida la síntesis y la reproducción de audio.
 
@@ -31,7 +31,7 @@ Windows:
 
 ```bash
 py.exe -3.12 receptor/prototipo.py --list-devices
-py.exe -3.12 receptor/prototipo.py --device "Altavoces" --text "hola mundo"
+py.exe -3.12 receptor/prototipo.py --text "hola mundo"
 ```
 
 ## Documentación

@@ -32,8 +32,8 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - Envío con `DatagramSocket`.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada.
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
-  - Reproduce en la salida de audio de Windows que se elija, sin requerir un dispositivo virtual.
-  - VB-CABLE queda como opción solo si se quiere exponer el audio como micrófono virtual.
+  - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
+  - Si VB-CABLE no está instalado, deshabilitado o no puede reproducir audio, el receptor falla con un error explícito en lugar de usar otra salida.
   - Alternativas consideradas: C# (.NET 8 con NAudio, descartado por su complejidad) y Go (el plan original, con más trabajo para integrarse con el audio de Windows).
 - **Formato de audio:** PCM 16 bits, mono, con paquetes pequeños (pendiente de definir frecuencia de muestreo y tamaño exacto).
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
@@ -60,28 +60,27 @@ sale.
 Opciones útiles:
 
 - `-t`, `--text "palabra"`: sintetiza y reproduce una sola frase y termina.
-- `-d`, `--device NOMBRE|ÍNDICE`: fuerza el dispositivo de salida (por ejemplo,
-  `--device "Altavoces"`).
 - `-l`, `--list-devices`: lista los dispositivos de salida disponibles.
 
-Por defecto el script busca la salida de **VB-CABLE** (`CABLE Input` o
-`Output (VB-Audio Point)`). Si no usas dispositivos virtuales, indica tu salida
-física con `--device`; por ejemplo:
+El script busca siempre la salida de **VB-CABLE** (`CABLE Input` o
+`Output (VB-Audio Point)`) y comprueba que puede reproducir en ella antes de
+enviar nada. Si no encuentra el dispositivo o no consigue abrirlo, termina con
+un error; no usa la salida física de Windows como respaldo.
 
 ```bash
 py.exe -3.12 receptor/prototipo.py --list-devices
-py.exe -3.12 receptor/prototipo.py --device "Altavoces" --text "hola mundo"
+py.exe -3.12 receptor/prototipo.py --text "hola mundo"
 ```
 
-VB-CABLE solo es necesario si quieres que otra aplicación (como Handy) escuche
-el audio como si fuera un micrófono, usando **CABLE Output** como entrada.
+Para que otra aplicación (como Handy) escuche el audio como si fuera un
+micrófono, configura **CABLE Output** como entrada en esa aplicación.
 
 ## Requisitos
 
 - Android (versión mínima por definir).
 - Python 3.12 en Windows para ejecutar el receptor.
 - Teléfono y PC en la misma red WiFi.
-- VB-CABLE (opcional) solo si se quiere enrutar el audio a otra aplicación como micrófono virtual.
+- VB-CABLE instalado y con `CABLE Input` habilitado como dispositivo de reproducción.
 
 ## Licencia
 
