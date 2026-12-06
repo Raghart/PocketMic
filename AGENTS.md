@@ -8,7 +8,7 @@ Guía para agentes que trabajen en este repositorio.
 - **Receptor:** aplicación de escritorio en Python 3.12 para Windows, usando `sounddevice` y la voz SAPI de Windows.
 - El receptor vive en [`receptor/`](receptor/) y se ejecuta con el Python de Windows, no con el de WSL, porque WSL no puede abrir los dispositivos de audio de Windows.
 - **VB-CABLE es obligatorio:** el receptor siempre reproduce en la salida `CABLE Input` y falla si no la encuentra o no puede reproducir en ella. No hay opción para elegir otra salida.
-- La lógica de captura de micrófono y envío UDP ya está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/). La interfaz sigue siendo el proyecto/contador generado por `flutter create`; **conectarla a la UI está pendiente**.
+- La lógica de captura de micrófono y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz en [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/). La IP y el puerto del receptor se pasan con `--dart-define` (ver README).
 - Antes de asumir detalles de arquitectura, protocolo o formato de audio, consulta el [README.md](README.md). Es la fuente de verdad sobre las decisiones de diseño.
 - La recepción UDP todavía no está implementada en el receptor; por ahora valida la síntesis y la reproducción de audio.
 

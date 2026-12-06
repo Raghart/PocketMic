@@ -28,7 +28,8 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
 - **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
-  - **Estado actual:** la lógica de captura y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/); la interfaz sigue siendo la app de ejemplo con un contador.
+  - **Estado actual:** la lógica de captura y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz de [`mobile_emisor/lib/ui/emisor_page.dart`](mobile_emisor/lib/ui/emisor_page.dart).
+  - **Configuración:** la IP y el puerto del receptor se inyectan con `--dart-define` y no se hardcodean (ver más abajo).
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
   - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` y espera `CSPKPONG` con un timeout antes de empezar. El receptor deberá responder ese sondeo.
@@ -43,18 +44,30 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 ## Emisor en Flutter (Android)
 
 La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. La lógica de
-captura y transmisión ya está implementada, pero todavía no está conectada a la
-interfaz (la pantalla sigue siendo la app de ejemplo con un contador).
+captura y transmisión está conectada a una interfaz sencilla con este flujo:
+
+1. El usuario pulsa **Connect**. La app envía el sondeo `CSPKPING` y espera
+   `CSPKPONG`.
+2. Si el receptor responde, la tarjeta de estado lo muestra y el botón inferior
+   pasa a ser el botón circular de **record**.
+3. Una pulsación empieza a enviar audio por UDP; otra lo detiene.
+4. Mientras hay conexión, el icono de **Close connection** aparece en la barra
+   superior. Al pulsarlo se detiene la transmisión y se vuelve al estado inicial.
+
+La IP del receptor es obligatoria; si falta, la interfaz lo indica y no intenta
+conectarse. Puerto por defecto: `5005`.
 
 - Se ejecuta en un teléfono Android.
-- Graba la voz del usuario y la transmite en streaming por UDP al receptor en la IP y puerto configurados.
 - Requiere el SDK de Flutter instalado en el entorno de desarrollo.
 - Ejecución durante el desarrollo:
 
   ```bash
   cd mobile_emisor
-  flutter run
+  flutter run --dart-define=RECEIVER_IP=192.168.1.50 \
+    --dart-define=RECEIVER_PORT=5005
   ```
+
+  `RECEIVER_PORT` es opcional; `RECEIVER_IP` es obligatoria.
 
 La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
 
@@ -62,6 +75,8 @@ La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
 - `udp_audio_sender.dart`: `checkUdpReachability()` para comprobar que el receptor
   responde, y `AudioUdpSender` para abrir el socket, capturar y enviar.
+- `config.dart`: lee `RECEIVER_IP` y `RECEIVER_PORT` desde `--dart-define`.
+- `ui/emisor_page.dart`: pantalla de conexión, estado y grabación.
 
 Dependencias y permisos necesarios:
 
@@ -71,7 +86,6 @@ Dependencias y permisos necesarios:
 
 Pendiente:
 
-- Conectar esta lógica a la interfaz.
 - Servicio en primer plano para seguir capturando con la pantalla apagada.
 - Implementar en el receptor el sondeo `CSPKPONG` y la reproducción del PCM recibido.
 
