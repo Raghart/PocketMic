@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Permiso necesario para capturar el micrófono con el paquete record. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Permiso necesario para enviar el audio por UDP (también en release). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="app_movil"

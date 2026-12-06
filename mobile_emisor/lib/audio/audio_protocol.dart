@@ -1,0 +1,33 @@
+// Parámetros compartidos entre el emisor y el receptor.
+///
+/// El audio viaja como PCM sin cabecera: cada datagrama UDP contiene
+/// exactamente [bytesPerPacket] bytes de muestras de 16 bits.
+abstract final class AudioProtocol {
+  /// Frecuencia de muestreo acordada con el receptor.
+  static const int sampleRate = 48000;
+
+  /// Audio mono: un solo canal.
+  static const int channels = 1;
+
+  /// Profundidad de muestra: PCM de 16 bits con signo.
+  static const int bitsPerSample = 16;
+
+  /// Duración de audio que transporta cada paquete UDP.
+  static const int packetDurationMs = 20;
+
+  static const int bytesPerSample = bitsPerSample ~/ 8;
+
+  /// Bytes de audio por paquete (48000 * 0.020 * 1 * 2 = 1920).
+  static const int bytesPerPacket =
+      sampleRate * packetDurationMs ~/ 1000 * channels * bytesPerSample;
+
+  /// Sondeo de disponibilidad: "CSPKPING".
+  static const List<int> pingPacket = [
+    0x43, 0x53, 0x50, 0x4B, 0x50, 0x49, 0x4E, 0x47, //
+  ];
+
+  /// Respuesta esperada del receptor: "CSPKPONG".
+  static const List<int> pongPacket = [
+    0x43, 0x53, 0x50, 0x4B, 0x50, 0x4F, 0x4E, 0x47, //
+  ];
+}

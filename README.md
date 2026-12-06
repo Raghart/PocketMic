@@ -28,25 +28,26 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
 - **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
-  - **Estado actual:** solo existe el proyecto Flutter inicial (contador de ejemplo). La captura de micrófono y el envío UDP aún no están implementados.
-  - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM. Ya está instalado; la lógica de captura aún no se implementa.
-  - **Envío por UDP:** pendiente de implementar con el `UdpSocket` de `dart:io` (sin dependencias adicionales).
+  - **Estado actual:** la lógica de captura y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/); la interfaz sigue siendo la app de ejemplo con un contador.
+  - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
+  - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
+  - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` y espera `CSPKPONG` con un timeout antes de empezar. El receptor deberá responder ese sondeo.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
   - Si VB-CABLE no está instalado, deshabilitado o no puede reproducir audio, el receptor falla con un error explícito en lugar de usar otra salida.
   - Alternativas consideradas: C# (.NET 8 con NAudio, descartado por su complejidad) y Go (el plan original, con más trabajo para integrarse con el audio de Windows).
-- **Formato de audio:** PCM 16 bits, mono, con paquetes pequeños (pendiente de definir frecuencia de muestreo y tamaño exacto). El receptor y el emisor deben acordar este formato.
+- **Formato de audio:** PCM 16 bits con signo, mono, 48 kHz, sin cabecera. Cada datagrama UDP lleva 20 ms de audio (1920 bytes). El receptor y el emisor deben respetar este formato.
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
 
 ## Emisor en Flutter (Android)
 
-La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. Hoy es únicamente el
-proyecto Flutter recién generado (app de ejemplo con un contador): **todavía no
-graba audio ni transmite por UDP**. Esta sección documenta el rumbo previsto.
+La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. La lógica de
+captura y transmisión ya está implementada, pero todavía no está conectada a la
+interfaz (la pantalla sigue siendo la app de ejemplo con un contador).
 
 - Se ejecuta en un teléfono Android.
-- Objetivo: grabar la voz del usuario y transmitirla en streaming por UDP al receptor, que escucha en la IP y puerto configurados.
+- Graba la voz del usuario y la transmite en streaming por UDP al receptor en la IP y puerto configurados.
 - Requiere el SDK de Flutter instalado en el entorno de desarrollo.
 - Ejecución durante el desarrollo:
 
@@ -55,16 +56,24 @@ graba audio ni transmite por UDP**. Esta sección documenta el rumbo previsto.
   flutter run
   ```
 
-Dependencias ya instaladas para la captura:
+La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
+
+- `audio_protocol.dart`: formato de audio y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
+- `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
+- `udp_audio_sender.dart`: `checkUdpReachability()` para comprobar que el receptor
+  responde, y `AudioUdpSender` para abrir el socket, capturar y enviar.
+
+Dependencias y permisos necesarios:
 
 - [`record`](https://pub.dev/packages/record) (`^7.2.0`) para capturar el micrófono.
-- Permiso `android.permission.RECORD_AUDIO` declarado en `android/app/src/main/AndroidManifest.xml`.
+- `android.permission.RECORD_AUDIO` y `android.permission.INTERNET` declarados en
+  `android/app/src/main/AndroidManifest.xml`.
 
-Pendiente de definir antes de implementar:
+Pendiente:
 
-- Cómo se envía el audio por UDP (previsto: `dart:io`).
-- Frecuencia de muestreo y tamaño de paquete (deben coincidir con el receptor).
+- Conectar esta lógica a la interfaz.
 - Servicio en primer plano para seguir capturando con la pantalla apagada.
+- Implementar en el receptor el sondeo `CSPKPONG` y la reproducción del PCM recibido.
 
 ## Receptor en Python (Windows)
 
