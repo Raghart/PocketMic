@@ -4,13 +4,14 @@ Guía para agentes que trabajen en este repositorio.
 
 ## Contexto del proyecto
 
-- **Emisor:** app Android en Flutter/Dart, ubicada en [`mobile_emisor/`](mobile_emisor/). Capturará el micrófono del usuario y transmitirá el audio en streaming por UDP.
+- **Emisor:** app Android en Flutter/Dart, ubicada en [`mobile_emisor/`](mobile_emisor/). Captura el micrófono del usuario y transmite el audio en streaming por UDP.
 - **Receptor:** aplicación de escritorio en Python 3.12 para Windows, usando `sounddevice` y la voz SAPI de Windows.
 - El receptor vive en [`receptor/`](receptor/) y se ejecuta con el Python de Windows, no con el de WSL, porque WSL no puede abrir los dispositivos de audio de Windows.
 - **VB-CABLE es obligatorio:** el receptor siempre reproduce en la salida `CABLE Input` y falla si no la encuentra o no puede reproducir en ella. No hay opción para elegir otra salida.
 - La lógica de captura de micrófono y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz en [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/). La IP y el puerto del receptor se pasan con `--dart-define` (ver README).
 - Antes de asumir detalles de arquitectura, protocolo o formato de audio, consulta el [README.md](README.md). Es la fuente de verdad sobre las decisiones de diseño.
-- La recepción UDP todavía no está implementada en el receptor; por ahora valida la síntesis y la reproducción de audio.
+- El receptor está separado por responsabilidades: [`receptor/receptor.py`](receptor/receptor.py) es el flujo principal y los argumentos; [`receptor/protocol.py`](receptor/protocol.py) define el formato y los paquetes UDP; [`receptor/audio/`](receptor/audio/) agrupa VB-CABLE, reproducción y TTS; [`receptor/net/udp_receiver.py`](receptor/net/udp_receiver.py) implementa el socket UDP y la respuesta a `CSPKPING`.
+- Sin argumentos, el receptor escucha al emisor por UDP. La síntesis de voz se conserva con `--text`.
 
 ## Buenas prácticas de código
 

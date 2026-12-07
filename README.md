@@ -19,8 +19,9 @@ Flujo básico:
 
 La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar.
 
-> La recepción UDP del receptor todavía está pendiente. Por ahora el receptor
-> valida la síntesis y la reproducción de audio en Windows.
+> La recepción UDP del receptor está implementada: responde el sondeo del
+> emisor y reproduce el PCM recibido en VB-CABLE. Falta la prueba extremo a
+> extremo entre el teléfono y la PC.
 
 ## Decisiones de diseño
 
@@ -32,7 +33,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - **Configuración:** la IP y el puerto del receptor se inyectan con `--dart-define` y no se hardcodean (ver más abajo).
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
-  - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` y espera `CSPKPONG` con un timeout antes de empezar. El receptor deberá responder ese sondeo.
+  - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` y espera `CSPKPONG` con un timeout antes de empezar. El receptor responde ese sondeo desde el mismo puerto de escucha.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
@@ -87,16 +88,26 @@ Dependencias y permisos necesarios:
 Pendiente:
 
 - Servicio en primer plano para seguir capturando con la pantalla apagada.
-- Implementar en el receptor el sondeo `CSPKPONG` y la reproducción del PCM recibido.
+- Prueba extremo a extremo entre el emisor y el receptor.
 
 ## Receptor en Python (Windows)
 
-La carpeta [`receptor/`](receptor/) contiene el receptor. Hoy implementa la
-síntesis de voz y la reproducción de audio; la recepción UDP llegará después.
+La carpeta [`receptor/`](receptor/) contiene el receptor. Escucha al emisor por
+UDP, responde su sondeo (`CSPKPING` → `CSPKPONG`) y reproduce el PCM recibido
+en VB-CABLE. También conserva la síntesis de voz con SAPI para pruebas.
 
 - Requiere **Python 3.12 para Windows**.
 - La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
 - Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
+
+La lógica está separada en módulos:
+
+- `receptor.py`: flujo principal y argumentos de línea de comandos.
+- `protocol.py`: formato de audio y paquetes de sondeo compartidos con el emisor.
+- `audio/vb_cable.py`: búsqueda, elección y validación de la salida de VB-CABLE.
+- `audio/playback.py`: reproducción puntual (síntesis) y flujo continuo (UDP).
+- `audio/tts.py`: síntesis de voz con SAPI.
+- `net/udp_receiver.py`: socket UDP, respuesta al sondeo y paso del PCM al reproductor.
 
 WSL no puede abrir los dispositivos de audio de Windows, así que el receptor
 debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
@@ -105,12 +116,15 @@ debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
 py.exe -3.12 receptor/receptor.py
 ```
 
-Sin `--text`, el script pide una línea de texto por cada envío; una línea vacía
-sale.
+Sin argumentos, el receptor abre el puerto UDP `5005` y se queda escuchando al
+emisor; el audio recibido se reproduce en VB-CABLE. `Ctrl+C` termina.
 
 Opciones útiles:
 
 - `-t`, `--text "palabra"`: sintetiza y reproduce una sola frase y termina.
+- `--listen`: fuerza el modo de escucha (es el predeterminado).
+- `-p`, `--port`: puerto UDP donde escuchar (predeterminado: `5005`).
+- `--host`: interfaz local donde escuchar (predeterminado: todas).
 - `-l`, `--list-devices`: lista los dispositivos de salida disponibles.
 
 El script busca siempre la salida de **VB-CABLE** (`CABLE Input` o
