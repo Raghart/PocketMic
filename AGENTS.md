@@ -1,75 +1,86 @@
-# AGENTS.md
+# AGENTS.md — Guía general
 
-Guía para agentes que trabajen en este repositorio.
+Este repositorio convierte un teléfono Android en un micrófono inalámbrico: el
+teléfono captura audio y lo envía por UDP a una PC con Windows, que lo reproduce
+en VB-CABLE. Solo hay dos aplicaciones pequeñas que trabajan juntas.
 
-## Contexto del proyecto
+Este archivo es la guía **general**. Cada componente tiene su propio AGENTS.md
+con el detalle de su código:
 
-- **Emisor:** app Android en Flutter/Dart, ubicada en [`mobile_emisor/`](mobile_emisor/). Captura el micrófono del usuario y transmite el audio en streaming por UDP.
-- **Receptor:** aplicación de escritorio en Python 3.12 para Windows, usando `sounddevice` y la voz SAPI de Windows.
-- El receptor vive en [`receptor/`](receptor/) y se ejecuta con el Python de Windows, no con el de WSL, porque WSL no puede abrir los dispositivos de audio de Windows.
-- **VB-CABLE es obligatorio:** el receptor siempre reproduce en la salida `CABLE Input` y falla si no la encuentra o no puede reproducir en ella. No hay opción para elegir otra salida.
-- La lógica de captura de micrófono y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz en [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/). La IP y el puerto del receptor se pasan con `--dart-define` (ver README).
-- Antes de asumir detalles de arquitectura, protocolo o formato de audio, consulta el [README.md](README.md). Es la fuente de verdad sobre las decisiones de diseño.
-- El receptor está separado por responsabilidades: [`receptor/receptor.py`](receptor/receptor.py) es el flujo principal y los argumentos; [`receptor/protocol.py`](receptor/protocol.py) define el formato y los paquetes UDP; [`receptor/audio/`](receptor/audio/) agrupa VB-CABLE, reproducción y TTS; [`receptor/net/udp_receiver.py`](receptor/net/udp_receiver.py) implementa el socket UDP y la respuesta a `CSPKPING`.
-- Sin argumentos, el receptor escucha al emisor por UDP. La síntesis de voz se conserva con `--text`.
+- **Emisor (Flutter/Android):** [`mobile_emisor/AGENTS.md`](mobile_emisor/AGENTS.md)
+- **Receptor (Python/Windows):** [`receptor/AGENTS.md`](receptor/AGENTS.md)
+
+La fuente de verdad sobre el diseño es el [README.md](README.md). Léelo antes de
+asumir arquitectura, protocolo o requisitos.
+
+## Mapa del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| [`mobile_emisor/`](mobile_emisor/) | App Android en Flutter/Dart. Captura el micrófono y envía PCM por UDP. |
+| [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) | Protocolo, empaquetado y envío UDP. |
+| [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/) | Pantalla de conexión y grabación. |
+| [`receptor/`](receptor/) | App de consola en Python 3.12 para Windows. Recibe y reproduce en VB-CABLE. |
+| [`receptor/audio/`](receptor/audio/) | VB-CABLE, reproducción y TTS. |
+| [`receptor/net/`](receptor/net/) | Socket UDP y respuesta al sondeo. |
+| [`receptor/tests/`](receptor/tests/) | Tests locales con `sounddevice` simulado. |
+| [`mobile_emisor/test/`](mobile_emisor/test/) | Tests Dart del empaquetador PCM. |
+
+## Contrato compartido (lo más importante)
+
+Emisor y receptor deben coincidir exactamente. Los valores viven duplicados a
+propósito en dos archivos y **hay que mantenerlos sincronizados**:
+
+- [`mobile_emisor/lib/audio/audio_protocol.dart`](mobile_emisor/lib/audio/audio_protocol.dart)
+- [`receptor/protocol.py`](receptor/protocol.py)
+
+Contrato actual:
+
+- **Formato:** PCM 16 bits con signo, little-endian, mono, 48 kHz, sin cabecera.
+- **Paquete:** 20 ms de audio = **1920 bytes**. Cada datagrama UDP es un paquete
+  completo; el receptor ignora cualquier datagrama con otro tamaño.
+- **Sondeo:** el emisor envía `CSPKPING` (8 bytes); el receptor responde
+  `CSPKPONG` desde el mismo socket/puerto. Sin respuesta, el emisor no se conecta.
+- **Transporte:** UDP, pensado para WiFi local; se tolera pérdida de paquetes.
+
+Si cambias el formato, los paquetes o el sondeo, cambia **ambos** archivos y
+actualiza el README raíz. No inventes un tercer lugar con estas constantes.
+
+## Flujo extremo a extremo
+
+1. El usuario pulsa "Connect" en el emisor → sondeo `CSPKPING`.
+2. El receptor responde `CSPKPONG` y queda escuchando.
+3. El emisor captura el micrófono, reempaqueta a 1920 bytes y envía por UDP.
+4. El receptor filtra por tamaño, encola el PCM y lo reproduce en VB-CABLE.
+5. Al cambiar de emisor o reiniciar, el receptor vacía su búfer.
 
 ## Buenas prácticas de código
 
-- **Cambios pequeños y enfocados:** una tarea por cambio; evita refactors no relacionados.
-- **Sigue el estilo existente:** nombres, estructura de carpetas y convenciones del lenguaje (Dart/Flutter, Kotlin/Android y Python).
-- **Legibilidad primero:** código claro antes que soluciones "ingeniosas". Nombres descriptivos.
-- **Sin código muerto ni duplicación:** elimina lo que no se use; extrae lógica repetida.
-- **Manejo de errores explícito:** no ignores errores. No silencies excepciones con `except` vacíos; captura solo lo que sepas manejar. En Dart/Kotlin, evita `!`/`!!` salvo que sea seguro.
-- **Concurrencia con cuidado:** en Flutter/Kotlin respeta el ciclo de vida y no bloquees el hilo principal; en Python no dejes hilos o streams de audio sin cerrar.
-- **Recursos y red:** cierra sockets/streams y libera recursos (`with`, `try-with-resources`). No asumas que UDP entrega todo.
-- **Pruebas:** agrega o actualiza tests cuando cambies lógica. Si no hay infraestructura de tests, dilo en lugar de inventarla.
-- **Dependencias:** justifica cualquier dependencia nueva; prefiere la librería estándar cuando alcance.
-- **Seguridad y configuración:** no hardcodees secretos ni IPs; usa configuración o argumentos.
-
-## Ejecución del emisor (Flutter)
-
-El emisor se desarrolla y ejecuta desde [`mobile_emisor/`](mobile_emisor/) con el SDK de
-Flutter, sobre un dispositivo o emulador Android:
-
-```bash
-cd mobile_emisor
-flutter pub get
-flutter run
-```
-
-## Ejecución del receptor
-
-El receptor se lanza desde Windows o desde WSL con interop hacia el Python de
-Windows:
-
-```bash
-py.exe -3.12 receptor/receptor.py --list-devices
-py.exe -3.12 receptor/receptor.py --text "hola mundo"
-```
-
-Tests del receptor (locales, con `sounddevice` simulado; no abren VB-CABLE ni
-tocan dispositivos de audio):
-
-```bash
-cd receptor
-py.exe -3.12 -m unittest discover -s tests -v
-```
-
-### Prueba de envío de audio (flujo positivo)
-
-El receptor ya registra en consola la llegada real de audio: `Emisor
-conectado`, `Audio recibido: primer paquete de ... desde IP:puerto`, un resumen
-cada 2 segundos (`Recibiendo audio: N paquetes ...`) y `Recepción terminada`
-con el total al cerrar. Si vas a crear un script en Dart para enviar audio de
-prueba, usa ese registro como señal de éxito en lugar de reinventar la
-verificación. Un envío correcto debe mostrar al menos `Emisor conectado` y
-`Audio recibido`; si no aparecen, revisa IP/puerto, que el emisor envíe
-paquetes de exactamente `BYTES_PER_PACKET` (1920 bytes) y que el receptor
-escuche en la interfaz correcta. No hace falta tocar los tests para probar el
-flujo real: los tests usan `sounddevice` simulado y no abren VB-CABLE.
+- **Cambios pequeños y enfocados:** una tarea por cambio; evita refactors no
+  relacionados.
+- **Sigue el estilo existente:** Dart/Flutter, Kotlin/Android y Python. Respeta
+  nombres y estructura de cada módulo.
+- **Legibilidad primero:** código claro antes que soluciones "ingeniosas".
+- **Sin código muerto ni duplicación:** elimina lo que no se use; extrae lógica
+  repetida.
+- **Errores explícitos:** no silencies excepciones. Captura solo lo que sepas
+  manejar. En Dart/Kotlin evita `!`/`!!` salvo que sea seguro.
+- **Recursos:** cierra sockets, streams y suscripciones (`with`, `try/finally`,
+  `dispose`). No asumas que UDP entrega todo.
+- **Concurrencia:** en Flutter/Kotlin respeta el ciclo de vida y no bloquees el
+  hilo principal; en Python protege el estado compartido y cierra hilos/streams.
+- **Pruebas:** agrega o actualiza tests cuando cambies lógica. Si no hay
+  infraestructura para algo, dilo en lugar de inventarla.
+- **Dependencias:** justifica cada dependencia nueva; prefiere la librería
+  estándar o lo que ya está en uso.
+- **Configuración:** no hardcodees IPs ni secretos; usa argumentos o
+  `--dart-define`.
 
 ## Documentación
 
-- **Revisa siempre el [README.md](README.md)** al terminar un cambio: si el comportamiento, la arquitectura, el protocolo o los requisitos cambiaron, actualízalo en el mismo cambio.
-- **Actualiza este AGENTS.md** cuando se introduzcan cambios grandes (nueva app/componente, cambio de lenguaje o stack, nuevas convenciones, flujo de build distinto).
-- Mantén la documentación breve y al día; no toques TODO.md, es documentacion personal del usuario.
+- Actualiza el [README.md](README.md) en el mismo cambio cuando varíen el
+  comportamiento, la arquitectura, el protocolo o los requisitos.
+- Actualiza el AGENTS.md del componente (y este si cambia la estructura global)
+  cuando cambien archivos, responsabilidades o flujos de trabajo.
+- Mantén la documentación breve y al día. **No toques [`TODO.md`](TODO.md):** es
+  personal del usuario.
