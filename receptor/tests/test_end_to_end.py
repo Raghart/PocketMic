@@ -127,7 +127,12 @@ class MonoEndToEndTest(EndToEndFixture):
         self.assertEqual(self.player.dropped_bytes, 0)
         self.assertEqual(
             self.logs,
-            [f"Emisor conectado: 127.0.0.1:{self.client.getsockname()[1]}"],
+            [
+                f"Emisor conectado: 127.0.0.1:{self.client.getsockname()[1]}",
+                "Audio recibido: primer paquete de "
+                f"{BYTES_PER_PACKET} bytes desde "
+                f"127.0.0.1:{self.client.getsockname()[1]}",
+            ],
         )
 
 

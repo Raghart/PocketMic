@@ -146,6 +146,14 @@ Opciones útiles:
 - `--host`: interfaz local donde escuchar (predeterminado: todas).
 - `-l`, `--list-devices`: lista los dispositivos de salida disponibles.
 
+Registro en consola durante el desarrollo: cuando llega audio, el receptor
+muestra `Emisor conectado`, luego `Audio recibido: primer paquete de ... desde
+IP:puerto` y, cada 2 segundos, un resumen `Recibiendo audio: N paquetes (...)`
+para confirmar que el flujo sigue vivo. Al desconectarse el emisor o cerrar con
+`Ctrl+C` imprime `Recepción terminada` con el total de paquetes y bytes. Esto
+permite comprobar de un vistazo que un emisor (por ejemplo, un script de prueba
+en Dart) llegó sin perderse por el camino.
+
 El script busca siempre la salida de **VB-CABLE** (`CABLE Input` o
 `Output (VB-Audio Point)`) y comprueba que puede reproducir en ella antes de
 enviar nada. Si no encuentra el dispositivo o no consigue abrirlo, termina con

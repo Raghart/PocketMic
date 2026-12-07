@@ -55,6 +55,19 @@ cd receptor
 py.exe -3.12 -m unittest discover -s tests -v
 ```
 
+### Prueba de envío de audio (flujo positivo)
+
+El receptor ya registra en consola la llegada real de audio: `Emisor
+conectado`, `Audio recibido: primer paquete de ... desde IP:puerto`, un resumen
+cada 2 segundos (`Recibiendo audio: N paquetes ...`) y `Recepción terminada`
+con el total al cerrar. Si vas a crear un script en Dart para enviar audio de
+prueba, usa ese registro como señal de éxito en lugar de reinventar la
+verificación. Un envío correcto debe mostrar al menos `Emisor conectado` y
+`Audio recibido`; si no aparecen, revisa IP/puerto, que el emisor envíe
+paquetes de exactamente `BYTES_PER_PACKET` (1920 bytes) y que el receptor
+escuche en la interfaz correcta. No hace falta tocar los tests para probar el
+flujo real: los tests usan `sounddevice` simulado y no abren VB-CABLE.
+
 ## Documentación
 
 - **Revisa siempre el [README.md](README.md)** al terminar un cambio: si el comportamiento, la arquitectura, el protocolo o los requisitos cambiaron, actualízalo en el mismo cambio.

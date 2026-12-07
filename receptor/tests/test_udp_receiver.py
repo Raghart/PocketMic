@@ -101,6 +101,37 @@ class UdpAudioReceiverTest(unittest.TestCase):
         )
         self.assertEqual(self.player.chunks[0], packet)
 
+    def test_audio_arrival_is_logged(self) -> None:
+        packet = audio_packet(seed=3)
+
+        self._send(packet)
+
+        self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
+        peer = f"127.0.0.1:{self.client.getsockname()[1]}"
+        self.assertIn(f"Emisor conectado: {peer}", self.logs)
+        self.assertIn(
+            f"Audio recibido: primer paquete de {BYTES_PER_PACKET} bytes "
+            f"desde {peer}",
+            self.logs,
+        )
+        self.assertEqual(self.receiver.received_packets, 1)
+        self.assertEqual(self.receiver.received_bytes, BYTES_PER_PACKET)
+
+    def test_close_reports_received_audio(self) -> None:
+        packet = audio_packet(seed=4)
+
+        self._send(packet)
+        self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
+
+        self.receiver.close()
+
+        peer = f"127.0.0.1:{self.client.getsockname()[1]}"
+        self.assertIn(
+            f"Recepción terminada: 1 paquetes "
+            f"({BYTES_PER_PACKET / 1024:.1f} KiB) desde {peer}",
+            self.logs,
+        )
+
     def test_packets_with_wrong_size_are_ignored(self) -> None:
         small = bytes(BYTES_PER_PACKET - 1)
         large = bytes(BYTES_PER_PACKET + 1)
