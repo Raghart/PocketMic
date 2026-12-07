@@ -25,6 +25,7 @@ asumir arquitectura, protocolo o requisitos.
 | [`receptor/net/`](receptor/net/) | Socket UDP y respuesta al sondeo. |
 | [`receptor/tests/`](receptor/tests/) | Tests locales con `sounddevice` simulado. |
 | [`mobile_emisor/test/`](mobile_emisor/test/) | Tests Dart del empaquetador PCM. |
+| [`herramientas/emisor_prueba.py`](herramientas/emisor_prueba.py) | Emisor simulado en Python: sondeo y tono de prueba por UDP. |
 
 ## Contrato compartido (lo más importante)
 

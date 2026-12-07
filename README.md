@@ -151,8 +151,21 @@ muestra `Emisor conectado`, luego `Audio recibido: primer paquete de ... desde
 IP:puerto` y, cada 2 segundos, un resumen `Recibiendo audio: N paquetes (...)`
 para confirmar que el flujo sigue vivo. Al desconectarse el emisor o cerrar con
 `Ctrl+C` imprime `Recepción terminada` con el total de paquetes y bytes. Esto
-permite comprobar de un vistazo que un emisor (por ejemplo, un script de prueba
-en Dart) llegó sin perderse por el camino.
+permite comprobar de un vistazo que un emisor (por ejemplo, el emisor de
+prueba) llegó sin perderse por el camino.
+
+Para verificar el enlace sin el teléfono, [`herramientas/emisor_prueba.py`](herramientas/emisor_prueba.py)
+hace el sondeo y envía un tono de 440 Hz con el mismo formato y cadencia que la
+app. Ejecútalo desde la raíz del repositorio mientras el receptor escucha:
+
+```bash
+py.exe -3.12 herramientas/emisor_prueba.py 127.0.0.1
+# o desde otro equipo de la red:
+py.exe -3.12 herramientas/emisor_prueba.py 192.168.1.50 -d 5
+```
+
+Si el sondeo falla, el script lo indica; si funciona, el receptor muestra sus
+mensajes habituales y el tono se reproduce en VB-CABLE.
 
 El script busca siempre la salida de **VB-CABLE** (`CABLE Input` o
 `Output (VB-Audio Point)`) y comprueba que puede reproducir en ella antes de
