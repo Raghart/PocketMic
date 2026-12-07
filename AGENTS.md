@@ -47,6 +47,14 @@ py.exe -3.12 receptor/receptor.py --list-devices
 py.exe -3.12 receptor/receptor.py --text "hola mundo"
 ```
 
+Tests del receptor (locales, con `sounddevice` simulado; no abren VB-CABLE ni
+tocan dispositivos de audio):
+
+```bash
+cd receptor
+py.exe -3.12 -m unittest discover -s tests -v
+```
+
 ## Documentación
 
 - **Revisa siempre el [README.md](README.md)** al terminar un cambio: si el comportamiento, la arquitectura, el protocolo o los requisitos cambiaron, actualízalo en el mismo cambio.

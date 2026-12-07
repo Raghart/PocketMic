@@ -109,6 +109,25 @@ La lógica está separada en módulos:
 - `audio/tts.py`: síntesis de voz con SAPI.
 - `net/udp_receiver.py`: socket UDP, respuesta al sondeo y paso del PCM al reproductor.
 
+### Tests
+
+Los tests son locales y no necesitan Windows, VB-CABLE ni dispositivos de
+audio: `sounddevice` se sustituye por un doble en memoria que guarda lo que se
+habría reproducido. Cubren el flujo principal (sondeo `CSPKPING`, filtrado y
+tamaño de los paquetes, conversión a estéreo y búfer de salida), no el CLI ni
+las opciones de desarrollo.
+
+```bash
+cd receptor
+python3 -m unittest discover -s tests -v
+```
+
+Desde Windows, con el Python del receptor:
+
+```bash
+py.exe -3.12 -m unittest discover -s tests -v
+```
+
 WSL no puede abrir los dispositivos de audio de Windows, así que el receptor
 debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
 
