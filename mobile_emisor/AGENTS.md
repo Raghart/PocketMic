@@ -41,8 +41,16 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   lances como excepción desde el callback.
 - **Suscripciones y ciclo de vida:** cancela `_errorsSubscription` en `dispose()`
   de la página y usa `mounted` antes de `setState` tras un `await`.
-- **Estado de UI:** fases `disconnected` / `connecting` / `connected` en
-  `_Phase`; `_isBusy` deshabilita botones durante operaciones asíncronas.
+- **Idioma de la interfaz:** todo texto visible para el usuario (títulos,
+  botones, mensajes, tooltips y la sección de estado) va **en inglés**. Es una
+  preferencia de producto del emisor. Los comentarios y la documentación pueden
+  seguir en español.
+- **Estado de UI:** `_AppState` define `disconnected` / `searching` /
+  `connected` / `streaming` / `error`. La sección compacta `_AppStateSection`
+  muestra siempre al usuario el estado actual con icono, color y una breve
+  descripción; `_StatusCard` añade el detalle de la conexión. `_isBusy`
+  deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
+  olvida el receptor y el botón vuelve a ser **Connect** para reintentar.
 - **Permisos:** `RECORD_AUDIO` e `INTERNET` están en
   `android/app/src/main/AndroidManifest.xml`. Un permiso nuevo debe ir ahí.
 - **Pendiente conocido:** no hay servicio en primer plano; la captura puede

@@ -56,6 +56,13 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 4. Mientras hay conexión, el icono de **Close connection** aparece en la barra
    superior. Al pulsarlo se detiene la transmisión y se vuelve al estado inicial.
 
+La pantalla incluye una sección **APP STATUS** que muestra en todo momento el
+estado actual de la app: *Disconnected* (sin receptor), *Searching* (sondeando
+la red), *Connected* (receptor encontrado, sin transmitir), *Streaming*
+(enviando audio por UDP) y *Error* (fallo inesperado de micrófono o socket, con
+opción de reintentar). Todos los textos de la interfaz del emisor están en
+inglés.
+
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
 puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
 mensaje habitual de que no fue posible la conexión.

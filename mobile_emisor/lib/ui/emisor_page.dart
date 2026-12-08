@@ -6,7 +6,7 @@ import '../audio/udp_audio_sender.dart';
 
 /// Pantalla principal del emisor.
 ///
-/// El usuario pulsa "Conectar", la app comprueba con el sondeo `CSPKPING`
+/// El usuario pulsa "Connect", la app comprueba con el sondeo `CSPKPING`
 /// que el receptor responde `CSPKPONG` y, solo si la respuesta es correcta,
 /// habilita el botón para empezar a grabar y enviar audio.
 class EmisorPage extends StatefulWidget {
@@ -16,15 +16,15 @@ class EmisorPage extends StatefulWidget {
   State<EmisorPage> createState() => _EmisorPageState();
 }
 
-enum _Phase { disconnected, connecting, connected }
+/// Estado informativo que se muestra al usuario en la sección de estado.
+enum _AppState { disconnected, searching, connected, streaming, error }
 
 class _EmisorPageState extends State<EmisorPage> {
   final AudioUdpSender _sender = AudioUdpSender();
   StreamSubscription<Object>? _errorsSubscription;
 
-  _Phase _phase = _Phase.disconnected;
+  _AppState _state = _AppState.disconnected;
   DiscoveredReceiver? _receiver;
-  bool _isRecording = false;
   bool _isBusy = false;
   String? _statusMessage;
 
@@ -41,15 +41,16 @@ class _EmisorPageState extends State<EmisorPage> {
     super.dispose();
   }
 
-  bool get _isConnected => _phase == _Phase.connected;
+  bool get _hasReceiver =>
+      _state == _AppState.connected || _state == _AppState.streaming;
 
   Future<void> _connect() async {
-    if (_phase == _Phase.connecting) {
+    if (_state == _AppState.searching) {
       return;
     }
 
     setState(() {
-      _phase = _Phase.connecting;
+      _state = _AppState.searching;
       _statusMessage = 'Searching for a receiver on the local network…';
     });
 
@@ -60,7 +61,7 @@ class _EmisorPageState extends State<EmisorPage> {
 
     setState(() {
       _receiver = receiver;
-      _phase = receiver != null ? _Phase.connected : _Phase.disconnected;
+      _state = receiver != null ? _AppState.connected : _AppState.disconnected;
       _statusMessage = receiver != null
           ? 'Connected to ${receiver.label}'
           : 'The receiver did not respond. Check that it is running and on '
@@ -70,17 +71,17 @@ class _EmisorPageState extends State<EmisorPage> {
 
   Future<void> _toggleRecording() async {
     final receiver = _receiver;
-    if (_isBusy || !_isConnected || receiver == null) {
+    if (_isBusy || !_hasReceiver || receiver == null) {
       return;
     }
     setState(() => _isBusy = true);
 
     try {
-      if (_isRecording) {
+      if (_state == _AppState.streaming) {
         await _sender.stop();
         if (mounted) {
           setState(() {
-            _isRecording = false;
+            _state = _AppState.connected;
             _statusMessage = 'Connected to ${receiver.label}';
           });
         }
@@ -91,15 +92,15 @@ class _EmisorPageState extends State<EmisorPage> {
         );
         if (mounted) {
           setState(() {
-            _isRecording = true;
+            _state = _AppState.streaming;
             _statusMessage = 'Sending audio to ${receiver.label}';
           });
         }
       }
     } on AudioSenderException catch (error) {
-      _showMessage(error.message);
+      _setError(error.message);
     } on Exception catch (error) {
-      _showMessage('Could not use the microphone: $error');
+      _setError('Could not use the microphone: $error');
     } finally {
       if (mounted) {
         setState(() => _isBusy = false);
@@ -120,22 +121,26 @@ class _EmisorPageState extends State<EmisorPage> {
 
     setState(() {
       _isBusy = false;
-      _isRecording = false;
-      _phase = _Phase.disconnected;
+      _state = _AppState.disconnected;
       _receiver = null;
       _statusMessage = 'Connection closed';
     });
   }
 
   void _onSenderError(Object error) {
+    _setError('Audio error: $error');
+  }
+
+  void _setError(String message) {
     if (!mounted) {
       return;
     }
     setState(() {
-      _isRecording = false;
-      _statusMessage = 'Streaming stopped due to an error.';
+      _state = _AppState.error;
+      _receiver = null;
+      _statusMessage = message;
     });
-    _showMessage('Audio error: $error');
+    _showMessage(message);
   }
 
   void _showMessage(String message) {
@@ -156,7 +161,7 @@ class _EmisorPageState extends State<EmisorPage> {
         backgroundColor: theme.colorScheme.inversePrimary,
         title: const Text('Sender'),
         actions: [
-          if (_isConnected)
+          if (_hasReceiver)
             IconButton(
               onPressed: _isBusy ? null : _closeConnection,
               tooltip: 'Close connection',
@@ -169,12 +174,15 @@ class _EmisorPageState extends State<EmisorPage> {
           children: [
             Expanded(
               child: Center(
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
-                  child: _StatusCard(
-                    phase: _phase,
-                    isRecording: _isRecording,
-                    message: _statusMessage,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _AppStateSection(state: _state),
+                      const SizedBox(height: 16),
+                      _StatusCard(state: _state, message: _statusMessage),
+                    ],
                   ),
                 ),
               ),
@@ -182,8 +190,7 @@ class _EmisorPageState extends State<EmisorPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
               child: _ConnectionAction(
-                phase: _phase,
-                isRecording: _isRecording,
+                state: _state,
                 isBusy: _isBusy,
                 onConnect: _connect,
                 onToggleRecording: _toggleRecording,
@@ -196,32 +203,125 @@ class _EmisorPageState extends State<EmisorPage> {
   }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({
-    required this.phase,
-    required this.isRecording,
-    required this.message,
-  });
+/// Sección compacta que resume el estado actual de la app para el usuario.
+class _AppStateSection extends StatelessWidget {
+  const _AppStateSection({required this.state});
 
-  final _Phase phase;
-  final bool isRecording;
+  final _AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (icon, color, label, description) = switch (state) {
+      _AppState.disconnected => (
+        Icons.wifi_off,
+        theme.colorScheme.outline,
+        'Disconnected',
+        'No receiver is connected. Tap Connect to search your network.',
+      ),
+      _AppState.searching => (
+        Icons.wifi_find,
+        theme.colorScheme.primary,
+        'Searching',
+        'Looking for a receiver on the local network…',
+      ),
+      _AppState.connected => (
+        Icons.link,
+        Colors.green,
+        'Connected',
+        'Receiver found and ready. Tap the microphone to start sending audio.',
+      ),
+      _AppState.streaming => (
+        Icons.graphic_eq,
+        Colors.red,
+        'Streaming',
+        'Sending live microphone audio to the receiver over UDP.',
+      ),
+      _AppState.error => (
+        Icons.error_outline,
+        theme.colorScheme.error,
+        'Error',
+        'Something went wrong. Check the message below and try again.',
+      ),
+    };
+
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'APP STATUS',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.outline,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 22, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(description, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.state, required this.message});
+
+  final _AppState state;
   final String? message;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color, title) = switch (phase) {
-      _Phase.connecting => (
+    final (icon, color, title) = switch (state) {
+      _AppState.searching => (
         Icons.wifi_find,
         theme.colorScheme.primary,
         'Checking receiver…',
       ),
-      _Phase.connected => (
+      _AppState.connected => (
         Icons.check_circle,
         Colors.green,
         'Connection established',
       ),
-      _Phase.disconnected => (
+      _AppState.streaming => (
+        Icons.graphic_eq,
+        Colors.red,
+        'Streaming audio',
+      ),
+      _AppState.error => (
+        Icons.error_outline,
+        theme.colorScheme.error,
+        'Unexpected error',
+      ),
+      _AppState.disconnected => (
         Icons.wifi_off,
         theme.colorScheme.outline,
         'Disconnected',
@@ -247,14 +347,6 @@ class _StatusCard extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
             ],
-            if (isRecording) ...[
-              const SizedBox(height: 16),
-              Chip(
-                avatar: const Icon(Icons.mic, color: Colors.red, size: 18),
-                label: const Text('Recording'),
-                backgroundColor: Colors.red.withValues(alpha: 0.1),
-              ),
-            ],
           ],
         ),
       ),
@@ -264,23 +356,25 @@ class _StatusCard extends StatelessWidget {
 
 class _ConnectionAction extends StatelessWidget {
   const _ConnectionAction({
-    required this.phase,
-    required this.isRecording,
+    required this.state,
     required this.isBusy,
     required this.onConnect,
     required this.onToggleRecording,
   });
 
-  final _Phase phase;
-  final bool isRecording;
+  final _AppState state;
   final bool isBusy;
   final VoidCallback onConnect;
   final VoidCallback onToggleRecording;
 
   @override
   Widget build(BuildContext context) {
-    if (phase != _Phase.connected) {
-      final connecting = phase == _Phase.connecting;
+    final isRecording = state == _AppState.streaming;
+    final hasReceiver =
+        state == _AppState.connected || state == _AppState.streaming;
+
+    if (!hasReceiver) {
+      final connecting = state == _AppState.searching;
       return SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
