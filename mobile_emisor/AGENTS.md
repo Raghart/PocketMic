@@ -12,7 +12,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo y `CSPKPING`/`CSPKPONG`). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
 | `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío). |
-| `ui/emisor_page.dart` | Pantalla, estados de conexión/grabación y botones. |
+| `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
+| `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`) y avisos de error. |
+| `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `error`), compartido por controlador y widgets. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard` y `ConnectionAction`. |
 
 ## Flujo de datos
 
@@ -37,20 +40,22 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Chunks del micrófono:** `record` no garantiza tamaños. Nunca envíes un trozo
   directamente; todo pasa por `PcmPacketizer` con `AudioProtocol.bytesPerPacket`.
 - **Errores posteriores a `start`:** se publican en `AudioUdpSender.errors`
-  (socket o stream). `EmisorPage` los escucha y detiene la grabación. No los
-  lances como excepción desde el callback.
-- **Suscripciones y ciclo de vida:** cancela `_errorsSubscription` en `dispose()`
-  de la página y usa `mounted` antes de `setState` tras un `await`.
+  (socket o stream). `EmisorController` los escucha, pasa a `error` y emite el
+  aviso por su stream `messages`. No los lances como excepción desde el callback.
+- **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela su
+  suscripción a errores, cierra el stream de avisos y libera el sender;
+  `EmisorPage` solo cancela su suscripción a `messages`. El controlador ignora
+  los `await` que terminan tras `dispose()`.
 - **Idioma de la interfaz:** todo texto visible para el usuario (títulos,
   botones, mensajes, tooltips y la sección de estado) va **en inglés**. Es una
   preferencia de producto del emisor. Los comentarios y la documentación pueden
   seguir en español.
-- **Estado de UI:** `_AppState` define `disconnected` / `searching` /
-  `connected` / `streaming` / `error`. La sección compacta `_AppStateSection`
-  muestra siempre al usuario el estado actual con icono, color y una breve
-  descripción; `_StatusCard` añade el detalle de la conexión. `_isBusy`
-  deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
-  olvida el receptor y el botón vuelve a ser **Connect** para reintentar.
+- **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
+  `connected` / `streaming` / `error`. `AppStateSection` muestra el estado con
+  icono, color y etiqueta (sin descripción larga); `StatusCard` añade el detalle
+  de la conexión o del error. `isBusy` deshabilita botones durante operaciones
+  asíncronas. Al pasar a `error` se olvida el receptor y el botón vuelve a ser
+  **Connect** para reintentar.
 - **Permisos:** `RECORD_AUDIO` e `INTERNET` están en
   `android/app/src/main/AndroidManifest.xml`. Un permiso nuevo debe ir ahí.
 - **Pendiente conocido:** no hay servicio en primer plano; la captura puede

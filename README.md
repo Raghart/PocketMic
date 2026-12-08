@@ -57,11 +57,11 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    superior. Al pulsarlo se detiene la transmisión y se vuelve al estado inicial.
 
 La pantalla incluye una sección **APP STATUS** que muestra en todo momento el
-estado actual de la app: *Disconnected* (sin receptor), *Searching* (sondeando
-la red), *Connected* (receptor encontrado, sin transmitir), *Streaming*
-(enviando audio por UDP) y *Error* (fallo inesperado de micrófono o socket, con
-opción de reintentar). Todos los textos de la interfaz del emisor están en
-inglés.
+estado actual de la app con icono y etiqueta: *Disconnected* (sin receptor),
+*Searching* (sondeando la red), *Connected* (receptor encontrado, sin
+transmitir), *Streaming* (enviando audio por UDP) y *Error* (fallo inesperado de
+micrófono o socket, con opción de reintentar). Todos los textos de la interfaz
+del emisor están en inglés.
 
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
 puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
@@ -82,7 +82,8 @@ La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
 - `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
   broadcast, y `AudioUdpSender` para abrir el socket, capturar y enviar.
-- `ui/emisor_page.dart`: pantalla de conexión, estado y grabación.
+- `ui/emisor_page.dart`: composición de la pantalla; delega la lógica en
+  `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
 
 Dependencias y permisos necesarios:
 
