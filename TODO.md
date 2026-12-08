@@ -2,4 +2,12 @@
 
 1. ~~Desarrollar el emisor en Flutter dentro de `app_movil/`: grabar la voz del usuario y transmitirla en streaming por UDP~~.
 2. ~~Refactorizar el receptor para recibir audio por UDP y reproducirlo en VB-CABLE~~.
-3. Make the mobile APP emisor more cute.
+3. Things to implement:
+   - Reconexión automática: si se cae el WiFi, la app reintenta sola.
+   - Indicador de estado: conectando, transmitiendo, error.
+   - Silenciar (mute): un botón para pausar el envío sin desconectar.
+   - Métricas simples: latencia o paquetes perdidos. Muestran criterio técnico.
+   - Servicio en primer plano (foreground service): que el audio siga enviándose con la pantalla apagada o la app en segundo plano. En Android esto es importante para un uso real.
+   - Cifrado básico del audio (algo valorado si hablas de seguridad).
+4. Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes. 
+5. Make the mobile APP emisor more cute.
