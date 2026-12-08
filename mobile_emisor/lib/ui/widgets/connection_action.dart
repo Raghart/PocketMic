@@ -25,18 +25,26 @@ class ConnectionAction extends StatelessWidget {
 
     if (!hasReceiver) {
       final connecting = state == EmisorState.searching;
+      final reconnecting = state == EmisorState.reconnecting;
+      final waiting = connecting || reconnecting;
       return SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: connecting || isBusy ? null : onConnect,
-          icon: connecting
+          onPressed: waiting || isBusy ? null : onConnect,
+          icon: waiting
               ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.link),
-          label: Text(connecting ? 'Connecting…' : 'Connect'),
+          label: Text(
+            reconnecting
+                ? 'Reconnecting…'
+                : connecting
+                ? 'Connecting…'
+                : 'Connect',
+          ),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
           ),

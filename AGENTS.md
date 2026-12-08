@@ -45,6 +45,11 @@ Contrato actual:
   (`255.255.255.255:5005`); el receptor responde `CSPKPONG` desde el mismo
   socket/puerto y el emisor usa la IP de origen como destino del audio. Sin
   respuesta, el emisor no se conecta.
+- **Latido y reconexión:** durante la transmisión el emisor repite `CSPKPING`
+  cada 1 s por el socket de audio y espera `CSPKPONG`. Si pasan 3 s sin
+  respuesta, considera perdida la conexión, deja de enviar y reintenta el
+  descubrimiento hasta recuperar al receptor. El receptor no cambia: ya responde
+  cualquier `CSPKPING` con `CSPKPONG`.
 - **Transporte:** UDP, pensado para WiFi local; se tolera pérdida de paquetes.
 
 Si cambias el formato, los paquetes o el sondeo, cambia **ambos** archivos y
@@ -55,8 +60,11 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 1. El usuario pulsa "Connect" en el emisor → sondeo `CSPKPING`.
 2. El receptor responde `CSPKPONG` y queda escuchando.
 3. El emisor captura el micrófono, reempaqueta a 1920 bytes y envía por UDP.
+   Mientras tanto sondea al receptor cada segundo.
 4. El receptor filtra por tamaño, encola el PCM y lo reproduce en VB-CABLE.
-5. Al cambiar de emisor o reiniciar, el receptor vacía su búfer.
+5. Si el receptor deja de responder, el emisor pasa a *Reconnecting* y vuelve a
+   buscarlo; al recuperarlo reanuda el envío.
+6. Al cambiar de emisor o reiniciar, el receptor vacía su búfer.
 
 ## Buenas prácticas de código
 

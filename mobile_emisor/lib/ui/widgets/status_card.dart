@@ -28,6 +28,11 @@ class StatusCard extends StatelessWidget {
         Colors.red,
         'Streaming audio',
       ),
+      EmisorState.reconnecting => (
+        Icons.sync,
+        Colors.orange,
+        'Connection lost',
+      ),
       EmisorState.error => (
         Icons.error_outline,
         theme.colorScheme.error,

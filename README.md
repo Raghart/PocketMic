@@ -35,6 +35,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
   - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` por broadcast y espera `CSPKPONG` con un timeout antes de empezar. La respuesta identifica al receptor y aporta su IP. El receptor responde ese sondeo desde el mismo puerto de escucha.
+  - **Detección de caídas y reconexión:** mientras transmite, el emisor repite `CSPKPING` cada segundo por el mismo socket de audio. Si pasan 3 s sin `CSPKPONG` (por ejemplo, al perderse el WiFi), detiene el envío, pasa a estado *Reconnecting* y reintenta el descubrimiento periódicamente hasta recuperar al receptor, sin intervención del usuario.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
@@ -53,15 +54,20 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 2. Si algún receptor responde, se guarda su IP y la tarjeta de estado lo
    muestra; el botón inferior pasa a ser el botón circular de **record**.
 3. Una pulsación empieza a enviar audio por UDP a ese receptor; otra lo detiene.
-4. Mientras hay conexión, el icono de **Close connection** aparece en la barra
-   superior. Al pulsarlo se detiene la transmisión y se vuelve al estado inicial.
+4. Si el receptor deja de responder al sondeo periódico, el emisor pasa a
+   *Reconnecting* y vuelve a buscar al receptor automáticamente. Cuando lo
+   encuentra, reanuda el envío sin que el usuario haga nada.
+5. Mientras hay conexión (o se está reconectando), el icono de **Close
+   connection** aparece en la barra superior. Al pulsarlo se cancela la
+   reconexión, se detiene la transmisión y se vuelve al estado inicial.
 
 La pantalla incluye una sección **APP STATUS** que muestra en todo momento el
 estado actual de la app con icono y etiqueta: *Disconnected* (sin receptor),
 *Searching* (sondeando la red), *Connected* (receptor encontrado, sin
-transmitir), *Streaming* (enviando audio por UDP) y *Error* (fallo inesperado de
-micrófono o socket, con opción de reintentar). Todos los textos de la interfaz
-del emisor están en inglés.
+transmitir), *Streaming* (enviando audio por UDP), *Reconnecting* (conexión
+perdida, reintentando) y *Error* (fallo inesperado de micrófono o socket, con
+opción de reintentar). Todos los textos de la interfaz del emisor están en
+inglés.
 
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
 puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
@@ -81,7 +87,8 @@ La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
 - `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
 - `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
-  broadcast, y `AudioUdpSender` para abrir el socket, capturar y enviar.
+  broadcast, y `AudioUdpSender` para abrir el socket, capturar, enviar y
+  comprobar la conexión con un sondeo periódico.
 - `ui/emisor_page.dart`: composición de la pantalla; delega la lógica en
   `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
 

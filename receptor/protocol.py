@@ -27,3 +27,8 @@ DEFAULT_PORT = 5005
 # Sondeo de disponibilidad del emisor y su respuesta.
 PING_PACKET = b"CSPKPING"
 PONG_PACKET = b"CSPKPONG"
+
+# El emisor repite el sondeo mientras transmite para detectar la pérdida de
+# conexión. El receptor ya responde `PONG_PACKET`, así que solo se documentan.
+HEARTBEAT_INTERVAL_MS = 1000
+HEARTBEAT_TIMEOUT_MS = 3000

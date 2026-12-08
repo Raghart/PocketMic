@@ -76,24 +76,35 @@ Future<DiscoveredReceiver?> discoverReceiver({
 }
 
 /// Captura el micrófono y transmite el audio por UDP al receptor.
-/// Los errores que ocurren después de [start] (por ejemplo, si el micrófono
-/// deja de entregar datos o falla el socket) se publican en [errors].
+/// Mientras transmite comprueba con `CSPKPING`/`CSPKPONG` que el receptor
+/// sigue vivo; si deja de responder publica [connectionLost] una sola vez.
+/// Los errores del micrófono se publican en [errors].
 class AudioUdpSender {
   final AudioRecorder _recorder = AudioRecorder();
   final StreamController<Object> _errors = StreamController<Object>.broadcast();
+  final StreamController<void> _connectionLost =
+      StreamController<void>.broadcast();
+  final Stopwatch _sinceLastPong = Stopwatch();
 
   RawDatagramSocket? _socket;
   InternetAddress? _receiverAddress;
   int? _receiverPort;
   PcmPacketizer? _packetizer;
   StreamSubscription<Uint8List>? _audioSubscription;
+  StreamSubscription<RawSocketEvent>? _socketSubscription;
+  Timer? _heartbeatTimer;
   bool _isStreaming = false;
+  bool _connectionLostNotified = false;
   bool _disposed = false;
 
   bool get isStreaming => _isStreaming;
 
   /// Errores asíncronos de captura o de envío.
   Stream<Object> get errors => _errors.stream;
+
+  /// Se emite una vez cuando el receptor deja de responder al sondeo periódico
+  /// o el socket deja de poder enviar. El controlador decide cómo recuperarse.
+  Stream<void> get connectionLost => _connectionLost.stream;
 
   /// Pide permiso, abre el socket UDP y empieza a enviar audio del micrófono.
   Future<void> start({
@@ -136,6 +147,18 @@ class AudioUdpSender {
       _receiverPort = port;
       _packetizer = PcmPacketizer(AudioProtocol.bytesPerPacket);
       _isStreaming = true;
+      _connectionLostNotified = false;
+      _sinceLastPong
+        ..reset()
+        ..start();
+      _socketSubscription = socket.listen(
+        _onSocketEvent,
+        onError: (Object _) => _notifyConnectionLost(),
+      );
+      _heartbeatTimer = Timer.periodic(
+        const Duration(milliseconds: AudioProtocol.heartbeatIntervalMs),
+        (_) => _sendHeartbeat(),
+      );
       _audioSubscription = stream.listen(
         _sendAudio,
         onError: (Object error, StackTrace stackTrace) {
@@ -157,6 +180,13 @@ class AudioUdpSender {
     }
     _isStreaming = false;
 
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+
+    final socketSubscription = _socketSubscription;
+    _socketSubscription = null;
+    await socketSubscription?.cancel();
+
     final subscription = _audioSubscription;
     _audioSubscription = null;
     await subscription?.cancel();
@@ -172,6 +202,10 @@ class AudioUdpSender {
       _receiverPort = null;
       _packetizer?.reset();
       _packetizer = null;
+      _sinceLastPong
+        ..stop()
+        ..reset();
+      _connectionLostNotified = false;
     }
   }
 
@@ -184,6 +218,7 @@ class AudioUdpSender {
     await stop();
     await _recorder.dispose();
     await _errors.close();
+    await _connectionLost.close();
   }
 
   void _sendAudio(Uint8List chunk) {
@@ -194,19 +229,77 @@ class AudioUdpSender {
     if (socket == null ||
         address == null ||
         port == null ||
-        packetizer == null) {
+        packetizer == null ||
+        _connectionLostNotified) {
       return;
     }
 
     for (final packet in packetizer.add(chunk)) {
       try {
         socket.send(packet, address, port);
-      } on SocketException catch (error) {
-        _errors.add(error);
-        unawaited(stop());
+      } on SocketException {
+        // Que el socket no pueda enviar suele significar que la red se cayó.
+        // El controlador se encarga de reintentar la conexión.
+        _notifyConnectionLost();
         return;
       }
     }
+  }
+
+  void _onSocketEvent(RawSocketEvent event) {
+    if (event != RawSocketEvent.read) {
+      return;
+    }
+    final socket = _socket;
+    final address = _receiverAddress;
+    final port = _receiverPort;
+    if (socket == null || address == null || port == null) {
+      return;
+    }
+
+    Datagram? datagram;
+    while ((datagram = socket.receive()) != null) {
+      final response = datagram!;
+      if (_isPong(response.data) &&
+          response.address.address == address.address &&
+          response.port == port) {
+        _sinceLastPong
+          ..reset()
+          ..start();
+      }
+    }
+  }
+
+  void _sendHeartbeat() {
+    if (!_isStreaming || _connectionLostNotified) {
+      return;
+    }
+    if (_sinceLastPong.elapsedMilliseconds >=
+        AudioProtocol.heartbeatTimeoutMs) {
+      _notifyConnectionLost();
+      return;
+    }
+
+    final socket = _socket;
+    final address = _receiverAddress;
+    final port = _receiverPort;
+    if (socket == null || address == null || port == null) {
+      return;
+    }
+
+    try {
+      socket.send(AudioProtocol.pingPacket, address, port);
+    } on SocketException {
+      _notifyConnectionLost();
+    }
+  }
+
+  void _notifyConnectionLost() {
+    if (_disposed || _connectionLostNotified) {
+      return;
+    }
+    _connectionLostNotified = true;
+    _connectionLost.add(null);
   }
 }
 

@@ -9,12 +9,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | Archivo | Responsabilidad |
 | --- | --- |
 | `main.dart` | Arranque de `EmisorApp` y tema. Sin lógica de audio. |
-| `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo y `CSPKPING`/`CSPKPONG`). Espejo de `receptor/protocol.py`. |
+| `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
-| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío). |
+| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido). |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
-| `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`) y avisos de error. |
-| `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `error`), compartido por controlador y widgets. |
+| `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
+| `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard` y `ConnectionAction`. |
 
 ## Flujo de datos
@@ -29,8 +29,16 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    es la dirección devuelta por el descubrimiento.
 4. Cada trozo del stream entra en `PcmPacketizer` y cada paquete completo se
    envía al receptor. Los bytes sobrantes quedan para el siguiente trozo.
-5. `stop()` cancela la suscripción, detiene el grabador, cierra el socket y
-   descarta el resto incompleto. `dispose()` además libera el grabador.
+5. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
+   socket y escucha `CSPKPONG`. Si pasan 3 s sin respuesta (o falla el envío),
+   `AudioUdpSender` emite `connectionLost` una sola vez.
+6. `EmisorController` reacciona a `connectionLost`: pasa a `reconnecting`,
+   detiene el envío y reintenta `discoverReceiver()` con espera creciente hasta
+   recuperar al receptor; entonces reinicia el envío. `closeConnection()` y
+   `dispose()` cancelan ese bucle.
+7. `stop()` cancela el latido y las suscripciones, detiene el grabador, cierra
+   el socket y descarta el resto incompleto. `dispose()` además libera el
+   grabador.
 
 ## Convenciones y puntos delicados del emisor
 
@@ -39,9 +47,11 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   Mantén ese import para no romper la compilación.
 - **Chunks del micrófono:** `record` no garantiza tamaños. Nunca envíes un trozo
   directamente; todo pasa por `PcmPacketizer` con `AudioProtocol.bytesPerPacket`.
-- **Errores posteriores a `start`:** se publican en `AudioUdpSender.errors`
-  (socket o stream). `EmisorController` los escucha, pasa a `error` y emite el
-  aviso por su stream `messages`. No los lances como excepción desde el callback.
+- **Errores posteriores a `start`:** los fallos del micrófono se publican en
+  `AudioUdpSender.errors`; `EmisorController` los escucha, pasa a `error` y
+  emite el aviso por su stream `messages`. Las caídas de red se publican en
+  `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`. No
+  lances excepciones desde los callbacks.
 - **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela su
   suscripción a errores, cierra el stream de avisos y libera el sender;
   `EmisorPage` solo cancela su suscripción a `messages`. El controlador ignora
@@ -51,11 +61,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   preferencia de producto del emisor. Los comentarios y la documentación pueden
   seguir en español.
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
-  `connected` / `streaming` / `error`. `AppStateSection` muestra el estado con
-  icono, color y etiqueta (sin descripción larga); `StatusCard` añade el detalle
-  de la conexión o del error. `isBusy` deshabilita botones durante operaciones
-  asíncronas. Al pasar a `error` se olvida el receptor y el botón vuelve a ser
-  **Connect** para reintentar.
+  `connected` / `streaming` / `reconnecting` / `error`. `AppStateSection`
+  muestra el estado con icono, color y etiqueta (sin descripción larga);
+  `StatusCard` añade el detalle de la conexión o del error. `isBusy` deshabilita
+  botones durante operaciones asíncronas. Al pasar a `error` se olvida el
+  receptor y el botón vuelve a ser **Connect** para reintentar. Durante
+  `reconnecting` el botón inferior queda deshabilitado y **Close connection**
+  sigue visible para cancelar la reconexión.
 - **Permisos:** `RECORD_AUDIO` e `INTERNET` están en
   `android/app/src/main/AndroidManifest.xml`. Un permiso nuevo debe ir ahí.
 - **Pendiente conocido:** no hay servicio en primer plano; la captura puede

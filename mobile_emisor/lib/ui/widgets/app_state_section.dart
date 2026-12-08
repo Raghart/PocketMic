@@ -24,6 +24,7 @@ class AppStateSection extends StatelessWidget {
       ),
       EmisorState.connected => (Icons.link, Colors.green, 'Connected'),
       EmisorState.streaming => (Icons.graphic_eq, Colors.red, 'Streaming'),
+      EmisorState.reconnecting => (Icons.sync, Colors.orange, 'Reconnecting'),
       EmisorState.error => (
         Icons.error_outline,
         theme.colorScheme.error,

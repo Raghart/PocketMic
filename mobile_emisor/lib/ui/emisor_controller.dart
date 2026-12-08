@@ -14,16 +14,22 @@ class EmisorController extends ChangeNotifier {
   EmisorController({AudioUdpSender? sender})
     : _sender = sender ?? AudioUdpSender() {
     _errorsSubscription = _sender.errors.listen(_onSenderError);
+    _connectionLostSubscription = _sender.connectionLost.listen(
+      (_) => _onConnectionLost(),
+    );
   }
 
   final AudioUdpSender _sender;
   final StreamController<String> _messages =
       StreamController<String>.broadcast();
   StreamSubscription<Object>? _errorsSubscription;
+  StreamSubscription<void>? _connectionLostSubscription;
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
   bool _isBusy = false;
+  bool _recovering = false;
+  int _recoveryGeneration = 0;
   String? _statusMessage;
   bool _disposed = false;
 
@@ -35,7 +41,9 @@ class EmisorController extends ChangeNotifier {
   Stream<String> get messages => _messages.stream;
 
   bool get hasReceiver =>
-      _state == EmisorState.connected || _state == EmisorState.streaming;
+      _state == EmisorState.connected ||
+      _state == EmisorState.streaming ||
+      _state == EmisorState.reconnecting;
 
   Future<void> connect() async {
     if (_state == EmisorState.searching) {
@@ -64,7 +72,11 @@ class EmisorController extends ChangeNotifier {
 
   Future<void> toggleRecording() async {
     final receiver = _receiver;
-    if (_isBusy || !hasReceiver || receiver == null) {
+    if (_isBusy ||
+        _recovering ||
+        !hasReceiver ||
+        receiver == null ||
+        _state == EmisorState.reconnecting) {
       return;
     }
 
@@ -108,6 +120,7 @@ class EmisorController extends ChangeNotifier {
       return;
     }
 
+    _cancelRecovery();
     _isBusy = true;
     _notify();
 
@@ -127,11 +140,89 @@ class EmisorController extends ChangeNotifier {
     _setError('Audio error: $error');
   }
 
+  void _onConnectionLost() {
+    if (_disposed || _recovering || _state != EmisorState.streaming) {
+      return;
+    }
+    unawaited(_recoverConnection());
+  }
+
+  /// El receptor dejó de responder: detiene el envío y reintenta el
+  /// descubrimiento periódicamente hasta recuperar la conexión. Cada intento
+  /// usa una generación distinta para poder cancelarse desde la UI.
+  Future<void> _recoverConnection() async {
+    _recovering = true;
+    final generation = ++_recoveryGeneration;
+    _state = EmisorState.reconnecting;
+    _statusMessage = 'Connection lost. Searching for the receiver…';
+    _messages.add('Connection lost. Trying to reconnect…');
+    _notify();
+
+    await _sender.stop();
+    if (!_isRecoveryActive(generation)) {
+      return;
+    }
+
+    var delay = const Duration(seconds: 1);
+    while (_isRecoveryActive(generation)) {
+      final receiver = await discoverReceiver();
+      if (!_isRecoveryActive(generation)) {
+        return;
+      }
+
+      if (receiver != null) {
+        try {
+          await _sender.start(
+            receiverAddress: receiver.address,
+            port: receiver.port,
+          );
+        } on AudioSenderException catch (error) {
+          _setError(error.message);
+          return;
+        } on Exception catch (error) {
+          _setError('Could not restart the microphone: $error');
+          return;
+        }
+
+        if (!_isRecoveryActive(generation)) {
+          await _sender.stop();
+          return;
+        }
+
+        _receiver = receiver;
+        _recovering = false;
+        _state = EmisorState.streaming;
+        _statusMessage = 'Sending audio to ${receiver.label}';
+        _messages.add('Reconnected to ${receiver.label}');
+        _notify();
+        return;
+      }
+
+      await Future<void>.delayed(delay);
+      if (!_isRecoveryActive(generation)) {
+        return;
+      }
+      // Espera creciente para no saturar la red hasta un máximo de 5 s.
+      if (delay < const Duration(seconds: 5)) {
+        delay = Duration(seconds: delay.inSeconds + 1);
+      }
+    }
+  }
+
+  bool _isRecoveryActive(int generation) =>
+      !_disposed && generation == _recoveryGeneration;
+
+  void _cancelRecovery() {
+    _recovering = false;
+    _recoveryGeneration++;
+  }
+
   void _setError(String message) {
     if (_disposed) {
       return;
     }
 
+    _cancelRecovery();
     _state = EmisorState.error;
     _receiver = null;
     _statusMessage = message;
@@ -148,7 +239,9 @@ class EmisorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _cancelRecovery();
     _errorsSubscription?.cancel();
+    _connectionLostSubscription?.cancel();
     _messages.close();
     _sender.dispose();
     super.dispose();

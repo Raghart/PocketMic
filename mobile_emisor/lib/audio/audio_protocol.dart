@@ -33,4 +33,11 @@ abstract final class AudioProtocol {
   static const List<int> pongPacket = [
     0x43, 0x53, 0x50, 0x4B, 0x50, 0x4F, 0x4E, 0x47, //
   ];
+
+  /// Cada cuánto comprueba el emisor que el receptor sigue vivo mientras
+  /// transmite. Usa el mismo `CSPKPING`/`CSPKPONG` del descubrimiento.
+  static const int heartbeatIntervalMs = 1000;
+
+  /// Tiempo sin recibir `CSPKPONG` tras el cual se da la conexión por perdida.
+  static const int heartbeatTimeoutMs = 3000;
 }
