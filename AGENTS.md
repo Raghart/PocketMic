@@ -67,6 +67,12 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 - **Legibilidad primero:** código claro antes que soluciones "ingeniosas".
 - **Sin código muerto ni duplicación:** elimina lo que no se use; extrae lógica
   repetida.
+- **Código modular:** trabaja siempre en módulos separados por responsabilidad
+  (por ejemplo protocolo, red, audio, UI). Cada módulo agrupa funciones que
+  operan sobre su propia sección y expone una interfaz clara. El archivo `main`
+  (o el punto de entrada de cada app) debe quedar lo más simple posible: solo
+  orquesta módulos, sin lógica de negocio. Evita archivos monolíticos y separa
+  en un módulo nuevo en cuanto una responsabilidad crezca.
 - **Errores explícitos:** no silencies excepciones. Captura solo lo que sepas
   manejar. En Dart/Kotlin evita `!`/`!!` salvo que sea seguro.
 - **Recursos:** cierra sockets, streams y suscripciones (`with`, `try/finally`,
