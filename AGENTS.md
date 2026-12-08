@@ -40,8 +40,11 @@ Contrato actual:
 - **Formato:** PCM 16 bits con signo, little-endian, mono, 48 kHz, sin cabecera.
 - **Paquete:** 20 ms de audio = **1920 bytes**. Cada datagrama UDP es un paquete
   completo; el receptor ignora cualquier datagrama con otro tamaño.
-- **Sondeo:** el emisor envía `CSPKPING` (8 bytes); el receptor responde
-  `CSPKPONG` desde el mismo socket/puerto. Sin respuesta, el emisor no se conecta.
+- **Puerto:** fijo en **5005** para el sondeo y el audio; no hay que configurarlo.
+- **Descubrimiento:** el emisor envía `CSPKPING` (8 bytes) por broadcast UDP
+  (`255.255.255.255:5005`); el receptor responde `CSPKPONG` desde el mismo
+  socket/puerto y el emisor usa la IP de origen como destino del audio. Sin
+  respuesta, el emisor no se conecta.
 - **Transporte:** UDP, pensado para WiFi local; se tolera pérdida de paquetes.
 
 Si cambias el formato, los paquetes o el sondeo, cambia **ambos** archivos y

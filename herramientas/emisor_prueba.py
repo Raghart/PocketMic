@@ -20,9 +20,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "receptor"))
 
-from protocol import BYTES_PER_PACKET, PING_PACKET, PONG_PACKET, SAMPLE_RATE
+from protocol import (
+    BYTES_PER_PACKET,
+    DEFAULT_PORT,
+    PING_PACKET,
+    PONG_PACKET,
+    SAMPLE_RATE,
+)
 
-DEFAULT_PORT = 5005
 DEFAULT_FREQUENCY = 440.0
 DEFAULT_DURATION = 3.0
 VOLUME = 0.25

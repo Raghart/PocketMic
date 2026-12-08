@@ -13,9 +13,10 @@ El proyecto se compone de dos aplicaciones:
 
 Flujo básico:
 
-1. El emisor captura el audio del micrófono.
-2. Lo empaqueta y lo envía por UDP a la IP del receptor.
-3. El receptor recibe los paquetes y reproduce el audio.
+1. El usuario pulsa **Connect** y el emisor busca un receptor por broadcast UDP.
+2. El receptor responde y el emisor guarda su IP.
+3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
+4. El receptor recibe los paquetes y reproduce el audio.
 
 La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar.
 
@@ -30,10 +31,10 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
 - **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
   - **Estado actual:** la lógica de captura y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz de [`mobile_emisor/lib/ui/emisor_page.dart`](mobile_emisor/lib/ui/emisor_page.dart).
-  - **Configuración:** la IP y el puerto del receptor se inyectan con `--dart-define` y no se hardcodean (ver más abajo).
+  - **Configuración:** no hay que configurar la IP del receptor. Al pulsar **Connect**, el emisor envía el sondeo `CSPKPING` por broadcast UDP al puerto fijo `5005` y usa la IP de origen de la respuesta `CSPKPONG` como destino del audio.
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
-  - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` y espera `CSPKPONG` con un timeout antes de empezar. El receptor responde ese sondeo desde el mismo puerto de escucha.
+  - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` por broadcast y espera `CSPKPONG` con un timeout antes de empezar. La respuesta identifica al receptor y aporta su IP. El receptor responde ese sondeo desde el mismo puerto de escucha.
   - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
@@ -47,16 +48,17 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. La lógica de
 captura y transmisión está conectada a una interfaz sencilla con este flujo:
 
-1. El usuario pulsa **Connect**. La app envía el sondeo `CSPKPING` y espera
-   `CSPKPONG`.
-2. Si el receptor responde, la tarjeta de estado lo muestra y el botón inferior
-   pasa a ser el botón circular de **record**.
-3. Una pulsación empieza a enviar audio por UDP; otra lo detiene.
+1. El usuario pulsa **Connect**. La app envía el sondeo `CSPKPING` por
+   broadcast UDP al puerto `5005` y espera `CSPKPONG`.
+2. Si algún receptor responde, se guarda su IP y la tarjeta de estado lo
+   muestra; el botón inferior pasa a ser el botón circular de **record**.
+3. Una pulsación empieza a enviar audio por UDP a ese receptor; otra lo detiene.
 4. Mientras hay conexión, el icono de **Close connection** aparece en la barra
    superior. Al pulsarlo se detiene la transmisión y se vuelve al estado inicial.
 
-La IP del receptor es obligatoria; si falta, la interfaz lo indica y no intenta
-conectarse. Puerto por defecto: `5005`.
+No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
+puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
+mensaje habitual de que no fue posible la conexión.
 
 - Se ejecuta en un teléfono Android.
 - Requiere el SDK de Flutter instalado en el entorno de desarrollo.
@@ -64,19 +66,15 @@ conectarse. Puerto por defecto: `5005`.
 
   ```bash
   cd mobile_emisor
-  flutter run --dart-define=RECEIVER_IP=192.168.1.50 \
-    --dart-define=RECEIVER_PORT=5005
+  flutter run
   ```
-
-  `RECEIVER_PORT` es opcional; `RECEIVER_IP` es obligatoria.
 
 La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
 
-- `audio_protocol.dart`: formato de audio y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
+- `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
-- `udp_audio_sender.dart`: `checkUdpReachability()` para comprobar que el receptor
-  responde, y `AudioUdpSender` para abrir el socket, capturar y enviar.
-- `config.dart`: lee `RECEIVER_IP` y `RECEIVER_PORT` desde `--dart-define`.
+- `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
+  broadcast, y `AudioUdpSender` para abrir el socket, capturar y enviar.
 - `ui/emisor_page.dart`: pantalla de conexión, estado y grabación.
 
 Dependencias y permisos necesarios:

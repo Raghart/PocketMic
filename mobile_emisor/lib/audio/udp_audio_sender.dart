@@ -17,29 +17,35 @@ class AudioSenderException implements Exception {
   String toString() => 'AudioSenderException: $message';
 }
 
-/// Comprueba si el receptor responde al sondeo UDP en [ip]:[port].
-///
-/// UDP no tiene conexión, así que se envía un paquete [AudioProtocol.pingPacket]
-/// y se espera un [AudioProtocol.pongPacket] durante [timeout]. El receptor
-/// debe implementar esa respuesta; si no contesta, se considera inalcanzable.
-Future<bool> checkUdpReachability(
-  String ip,
-  int port, {
+/// Receptor descubierto en la red local.
+class DiscoveredReceiver {
+  const DiscoveredReceiver({required this.address, required this.port});
+
+  final InternetAddress address;
+  final int port;
+
+  String get label => '${address.address}:$port';
+}
+
+const String _broadcastAddress = '255.255.255.255';
+
+Future<DiscoveredReceiver?> discoverReceiver({
+  int port = AudioProtocol.receiverPort,
   Duration timeout = const Duration(seconds: 2),
 }) async {
   if (!_isValidPort(port)) {
-    return false;
+    return null;
   }
 
   RawDatagramSocket? socket;
   StreamSubscription<RawSocketEvent>? subscription;
 
   try {
-    final address = await _resolveAddress(ip);
-    socket = await RawDatagramSocket.bind(_bindAddressFor(address), 0);
+    socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     final activeSocket = socket;
+    activeSocket.broadcastEnabled = true;
 
-    final response = Completer<bool>();
+    final response = Completer<DiscoveredReceiver?>();
     subscription = activeSocket.listen((event) {
       if (event != RawSocketEvent.read) {
         return;
@@ -47,21 +53,22 @@ Future<bool> checkUdpReachability(
       final datagram = activeSocket.receive();
       if (datagram != null && _isPong(datagram.data)) {
         if (!response.isCompleted) {
-          response.complete(true);
+          response.complete(
+            DiscoveredReceiver(address: datagram.address, port: datagram.port),
+          );
         }
       }
     });
 
+    final broadcast = InternetAddress(_broadcastAddress);
     // Se repite el sondeo por si se pierde algún datagrama UDP.
     for (var attempt = 0; attempt < 3; attempt++) {
-      activeSocket.send(AudioProtocol.pingPacket, address, port);
+      activeSocket.send(AudioProtocol.pingPacket, broadcast, port);
     }
 
-    return await response.future.timeout(timeout, onTimeout: () => false);
+    return await response.future.timeout(timeout, onTimeout: () => null);
   } on SocketException {
-    return false;
-  } on AudioSenderException {
-    return false;
+    return null;
   } finally {
     await subscription?.cancel();
     socket?.close();
@@ -89,7 +96,10 @@ class AudioUdpSender {
   Stream<Object> get errors => _errors.stream;
 
   /// Pide permiso, abre el socket UDP y empieza a enviar audio del micrófono.
-  Future<void> start({required String ip, required int port}) async {
+  Future<void> start({
+    required InternetAddress receiverAddress,
+    required int port,
+  }) async {
     if (_disposed) {
       throw const AudioSenderException('El emisor ya fue liberado.');
     }
@@ -107,8 +117,10 @@ class AudioUdpSender {
       );
     }
 
-    final address = await _resolveAddress(ip);
-    final socket = await RawDatagramSocket.bind(_bindAddressFor(address), 0);
+    final socket = await RawDatagramSocket.bind(
+      _bindAddressFor(receiverAddress),
+      0,
+    );
 
     try {
       final stream = await _recorder.startStream(
@@ -120,7 +132,7 @@ class AudioUdpSender {
       );
 
       _socket = socket;
-      _receiverAddress = address;
+      _receiverAddress = receiverAddress;
       _receiverPort = port;
       _packetizer = PcmPacketizer(AudioProtocol.bytesPerPacket);
       _isStreaming = true;
@@ -196,14 +208,6 @@ class AudioUdpSender {
       }
     }
   }
-}
-
-Future<InternetAddress> _resolveAddress(String host) async {
-  final addresses = await InternetAddress.lookup(host);
-  if (addresses.isEmpty) {
-    throw AudioSenderException('No se pudo resolver la IP "$host".');
-  }
-  return addresses.first;
 }
 
 InternetAddress _bindAddressFor(InternetAddress address) {

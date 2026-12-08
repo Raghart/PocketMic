@@ -23,7 +23,8 @@ y [`../README.md`](../README.md). Aquí solo el detalle del receptor.
    48 kHz y valida la salida; luego abre `CableStreamPlayer` y `UdpAudioReceiver`.
 3. `UdpAudioReceiver.serve_forever()` recibe datagramas con timeout de 0.5 s
    (para atender `close()` aunque no llegue audio). Si el dato es `PING_PACKET`,
-   responde `PONG_PACKET` al remitente y no reproduce nada.
+   responde `PONG_PACKET` al remitente y no reproduce nada. Esa respuesta sirve
+   también para el descubrimiento por broadcast del emisor.
 4. Solo si `len(data) == BYTES_PER_PACKET` (1920) llama a `player.write()`.
    Cualquier otro tamaño se descarta en silencio.
 5. Cambiar de dirección de origen se trata como emisor nuevo: resetea el

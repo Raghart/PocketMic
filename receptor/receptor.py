@@ -11,9 +11,7 @@ from audio import tts
 from audio.playback import CableStreamPlayer
 from audio.vb_cable import list_output_devices, resolve_cable_output
 from net.udp_receiver import UdpAudioReceiver
-from protocol import SAMPLE_RATE
-
-DEFAULT_PORT = 5005
+from protocol import DEFAULT_PORT, SAMPLE_RATE
 
 
 def _configure_output_encoding() -> None:

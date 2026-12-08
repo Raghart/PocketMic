@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/udp_audio_sender.dart';
-import '../config.dart';
 
 /// Pantalla principal del emisor.
 ///
@@ -24,6 +23,7 @@ class _EmisorPageState extends State<EmisorPage> {
   StreamSubscription<Object>? _errorsSubscription;
 
   _Phase _phase = _Phase.disconnected;
+  DiscoveredReceiver? _receiver;
   bool _isRecording = false;
   bool _isBusy = false;
   String? _statusMessage;
@@ -47,36 +47,30 @@ class _EmisorPageState extends State<EmisorPage> {
     if (_phase == _Phase.connecting) {
       return;
     }
-    if (!AppConfig.hasReceiverIp) {
-      _showMessage(
-        'Set the receiver IP with --dart-define=RECEIVER_IP=...',
-      );
-      return;
-    }
 
     setState(() {
       _phase = _Phase.connecting;
-      _statusMessage = null;
+      _statusMessage = 'Searching for a receiver on the local network…';
     });
 
-    final reachable = await checkUdpReachability(
-      AppConfig.receiverIp,
-      AppConfig.receiverPort,
-    );
+    final receiver = await discoverReceiver();
     if (!mounted) {
       return;
     }
 
     setState(() {
-      _phase = reachable ? _Phase.connected : _Phase.disconnected;
-      _statusMessage = reachable
-          ? 'Connected to ${AppConfig.receiverLabel}'
-          : 'The receiver did not respond. Check the IP, port and network.';
+      _receiver = receiver;
+      _phase = receiver != null ? _Phase.connected : _Phase.disconnected;
+      _statusMessage = receiver != null
+          ? 'Connected to ${receiver.label}'
+          : 'The receiver did not respond. Check that it is running and on '
+                'the same network.';
     });
   }
 
   Future<void> _toggleRecording() async {
-    if (_isBusy || !_isConnected) {
+    final receiver = _receiver;
+    if (_isBusy || !_isConnected || receiver == null) {
       return;
     }
     setState(() => _isBusy = true);
@@ -87,18 +81,18 @@ class _EmisorPageState extends State<EmisorPage> {
         if (mounted) {
           setState(() {
             _isRecording = false;
-            _statusMessage = 'Connected to ${AppConfig.receiverLabel}';
+            _statusMessage = 'Connected to ${receiver.label}';
           });
         }
       } else {
         await _sender.start(
-          ip: AppConfig.receiverIp,
-          port: AppConfig.receiverPort,
+          receiverAddress: receiver.address,
+          port: receiver.port,
         );
         if (mounted) {
           setState(() {
             _isRecording = true;
-            _statusMessage = 'Sending audio to ${AppConfig.receiverLabel}';
+            _statusMessage = 'Sending audio to ${receiver.label}';
           });
         }
       }
@@ -128,6 +122,7 @@ class _EmisorPageState extends State<EmisorPage> {
       _isBusy = false;
       _isRecording = false;
       _phase = _Phase.disconnected;
+      _receiver = null;
       _statusMessage = 'Connection closed';
     });
   }
@@ -260,15 +255,6 @@ class _StatusCard extends StatelessWidget {
                 backgroundColor: Colors.red.withValues(alpha: 0.1),
               ),
             ],
-            if (!AppConfig.hasReceiverIp) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Missing RECEIVER_IP. Build with '
-                '--dart-define=RECEIVER_IP=<receiver-ip>.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
           ],
         ),
       ),
@@ -333,10 +319,7 @@ class _ConnectionAction extends StatelessWidget {
               backgroundColor: background,
               foregroundColor: Colors.white,
             ),
-            child: Icon(
-              isRecording ? Icons.stop : Icons.mic,
-              size: 40,
-            ),
+            child: Icon(isRecording ? Icons.stop : Icons.mic, size: 40),
           ),
         ),
       ],

@@ -9,21 +9,21 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | Archivo | Responsabilidad |
 | --- | --- |
 | `main.dart` | Arranque de `EmisorApp` y tema. Sin lógica de audio. |
-| `config.dart` | `AppConfig`: lee `RECEIVER_IP` (obligatoria) y `RECEIVER_PORT` (por defecto `5005`) desde `--dart-define`. |
-| `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, `CSPKPING`/`CSPKPONG`). Espejo de `receptor/protocol.py`. |
+| `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo y `CSPKPING`/`CSPKPONG`). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
-| `audio/udp_audio_sender.dart` | `checkUdpReachability()` y `AudioUdpSender` (captura + socket + envío). |
+| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío). |
 | `ui/emisor_page.dart` | Pantalla, estados de conexión/grabación y botones. |
 
 ## Flujo de datos
 
-1. `EmisorPage._connect()` valida `AppConfig.hasReceiverIp` y llama a
-   `checkUdpReachability(ip, port)`.
-2. `checkUdpReachability` ata un `RawDatagramSocket` efímero (puerto 0), envía
-   el ping 3 veces por si se pierde y espera `CSPKPONG` hasta 2 s. Devuelve
-   `false` ante timeout, `SocketException` o puerto inválido.
+1. `EmisorPage._connect()` llama a `discoverReceiver()`.
+2. `discoverReceiver` ata un `RawDatagramSocket` efímero (puerto 0), habilita
+   broadcast, envía el ping 3 veces a `255.255.255.255:5005` y espera
+   `CSPKPONG` hasta 2 s. Devuelve la IP y el puerto del datagrama de respuesta,
+   o `null` ante timeout o `SocketException`.
 3. Al grabar, `AudioUdpSender.start()` realiza: permiso de micrófono →
-   resolver IP → socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz.
+   socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz. El destino
+   es la dirección devuelta por el descubrimiento.
 4. Cada trozo del stream entra en `PcmPacketizer` y cada paquete completo se
    envía al receptor. Los bytes sobrantes quedan para el siguiente trozo.
 5. `stop()` cancela la suscripción, detiene el grabador, cierra el socket y
@@ -58,12 +58,12 @@ flutter test          # test/pcm_packetizer_test.dart
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 
-Para el flujo real, arranca el receptor y ejecuta el emisor con la IP:
+Para correr la app:
 
 ```bash
-flutter run --dart-define=RECEIVER_IP=192.168.1.50 \
-  --dart-define=RECEIVER_PORT=5005
+flutter run
 ```
 
 Éxito = el receptor imprime `Emisor conectado` y `Audio recibido`. Si no
-aparecen, revisa IP/puerto, red y que lleguen paquetes de 1920 bytes.
+aparecen, revisa que el receptor esté en marcha, en la misma red WiFi y que el
+firewall permita UDP en el puerto 5005.

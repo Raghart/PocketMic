@@ -21,6 +21,9 @@ abstract final class AudioProtocol {
   static const int bytesPerPacket =
       sampleRate * packetDurationMs ~/ 1000 * channels * bytesPerSample;
 
+  /// Puerto UDP fijo del receptor, para el sondeo y el audio.
+  static const int receiverPort = 5005;
+
   /// Sondeo de disponibilidad: "CSPKPING".
   static const List<int> pingPacket = [
     0x43, 0x53, 0x50, 0x4B, 0x50, 0x49, 0x4E, 0x47, //

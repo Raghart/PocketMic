@@ -21,6 +21,9 @@ BYTES_PER_PACKET = (
     * SAMPLE_WIDTH_BYTES
 )
 
+# Puerto UDP fijo del receptor, para el sondeo y el audio.
+DEFAULT_PORT = 5005
+
 # Sondeo de disponibilidad del emisor y su respuesta.
 PING_PACKET = b"CSPKPING"
 PONG_PACKET = b"CSPKPONG"
