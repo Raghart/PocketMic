@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../audio/link_metrics.dart';
 import '../audio/udp_audio_sender.dart';
 import '../background/foreground_task_service.dart';
 import 'emisor_state.dart';
@@ -21,6 +22,7 @@ class EmisorController extends ChangeNotifier {
     _connectionLostSubscription = _sender.connectionLost.listen(
       (_) => _onConnectionLost(),
     );
+    _linkMetricsSubscription = _sender.linkMetrics.listen(_onLinkMetrics);
     _stopRequestsSubscription = _foregroundTask.stopRequests.listen(
       (_) => unawaited(closeConnection()),
     );
@@ -32,10 +34,12 @@ class EmisorController extends ChangeNotifier {
       StreamController<String>.broadcast();
   StreamSubscription<Object>? _errorsSubscription;
   StreamSubscription<void>? _connectionLostSubscription;
+  StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
   StreamSubscription<void>? _stopRequestsSubscription;
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
+  AudioLinkMetrics _linkMetrics = AudioLinkMetrics.empty;
   bool _isBusy = false;
   bool _recovering = false;
   int _recoveryGeneration = 0;
@@ -45,6 +49,10 @@ class EmisorController extends ChangeNotifier {
   EmisorState get state => _state;
   bool get isBusy => _isBusy;
   String? get statusMessage => _statusMessage;
+
+  /// Métricas del enlace más recientes; la pantalla solo las muestra durante
+  /// `streaming`.
+  AudioLinkMetrics get linkMetrics => _linkMetrics;
 
   /// Mensajes puntuales que la pantalla muestra como aviso (snackbar).
   Stream<String> get messages => _messages.stream;
@@ -160,6 +168,14 @@ class EmisorController extends ChangeNotifier {
     _setError('Audio error: $error');
   }
 
+  void _onLinkMetrics(AudioLinkMetrics metrics) {
+    if (_disposed) {
+      return;
+    }
+    _linkMetrics = metrics;
+    _notify();
+  }
+
   void _onConnectionLost() {
     if (_disposed || _recovering || _state != EmisorState.streaming) {
       return;
@@ -266,6 +282,7 @@ class EmisorController extends ChangeNotifier {
     _cancelRecovery();
     _errorsSubscription?.cancel();
     _connectionLostSubscription?.cancel();
+    _linkMetricsSubscription?.cancel();
     _stopRequestsSubscription?.cancel();
     _messages.close();
     _sender.dispose();

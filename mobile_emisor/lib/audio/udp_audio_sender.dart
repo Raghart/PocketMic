@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:record/record.dart';
 
 import 'audio_protocol.dart';
+import 'link_metrics.dart';
 import 'pcm_packetizer.dart';
 
 /// Error de la lógica de emisión (permiso, configuración o socket).
@@ -84,7 +85,11 @@ class AudioUdpSender {
   final StreamController<Object> _errors = StreamController<Object>.broadcast();
   final StreamController<void> _connectionLost =
       StreamController<void>.broadcast();
+  final StreamController<AudioLinkMetrics> _linkMetrics =
+      StreamController<AudioLinkMetrics>.broadcast();
   final Stopwatch _sinceLastPong = Stopwatch();
+  final Stopwatch _metricsClock = Stopwatch();
+  final LinkMetricsTracker _metricsTracker = LinkMetricsTracker();
 
   RawDatagramSocket? _socket;
   InternetAddress? _receiverAddress;
@@ -105,6 +110,10 @@ class AudioUdpSender {
   /// Se emite una vez cuando el receptor deja de responder al sondeo periódico
   /// o el socket deja de poder enviar. El controlador decide cómo recuperarse.
   Stream<void> get connectionLost => _connectionLost.stream;
+
+  /// Métricas del enlace calculadas con el latido. Se emiten al enviar cada
+  /// ping y al recibir cada pong; al arrancar se publica el estado vacío.
+  Stream<AudioLinkMetrics> get linkMetrics => _linkMetrics.stream;
 
   /// Pide permiso, abre el socket UDP y empieza a enviar audio del micrófono.
   Future<void> start({
@@ -151,6 +160,11 @@ class AudioUdpSender {
       _sinceLastPong
         ..reset()
         ..start();
+      _metricsTracker.reset();
+      _metricsClock
+        ..reset()
+        ..start();
+      _linkMetrics.add(AudioLinkMetrics.empty);
       _socketSubscription = socket.listen(
         _onSocketEvent,
         onError: (Object _) => _notifyConnectionLost(),
@@ -205,6 +219,10 @@ class AudioUdpSender {
       _sinceLastPong
         ..stop()
         ..reset();
+      _metricsClock
+        ..stop()
+        ..reset();
+      _metricsTracker.reset();
       _connectionLostNotified = false;
     }
   }
@@ -219,6 +237,7 @@ class AudioUdpSender {
     await _recorder.dispose();
     await _errors.close();
     await _connectionLost.close();
+    await _linkMetrics.close();
   }
 
   void _sendAudio(Uint8List chunk) {
@@ -266,6 +285,8 @@ class AudioUdpSender {
         _sinceLastPong
           ..reset()
           ..start();
+        _metricsTracker.onPongReceived(_metricsClock.elapsedMilliseconds);
+        _emitLinkMetrics();
       }
     }
   }
@@ -291,6 +312,15 @@ class AudioUdpSender {
       socket.send(AudioProtocol.pingPacket, address, port);
     } on SocketException {
       _notifyConnectionLost();
+      return;
+    }
+    _metricsTracker.onPingSent(_metricsClock.elapsedMilliseconds);
+    _emitLinkMetrics();
+  }
+
+  void _emitLinkMetrics() {
+    if (!_linkMetrics.isClosed) {
+      _linkMetrics.add(_metricsTracker.metrics);
     }
   }
 

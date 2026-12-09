@@ -74,6 +74,14 @@ perdida, reintentando) y *Error* (fallo inesperado de micrófono o socket, con
 opción de reintentar). Todos los textos de la interfaz del emisor están en
 inglés.
 
+Mientras transmite, la pantalla añade una sección **LIVE METRICS** con la
+latencia, el porcentaje de paquetes perdidos y la calidad del enlace (*Good*,
+*Fair* o *Poor*). Se calcula con el ida y vuelta del latido
+`CSPKPING`/`CSPKPONG`: la latencia es una estimación de un sentido (RTT/2) y la
+pérdida es el porcentaje de pings sin respuesta, no de paquetes de audio (el
+audio no lleva número de secuencia). La sección solo aparece en *Streaming* y
+desaparece al detener la transmisión.
+
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
 puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
 mensaje habitual de que no fue posible la conexión.
@@ -91,6 +99,7 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
 
 - `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
+- `link_metrics.dart`: acumula los pings del latido y calcula latencia, pérdida y calidad del enlace.
 - `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
   broadcast, y `AudioUdpSender` para abrir el socket, capturar, enviar y
   comprobar la conexión con un sondeo periódico.

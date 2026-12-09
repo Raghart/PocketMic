@@ -11,13 +11,14 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `main.dart` | Arranque de `EmisorApp` y tema. Sin lógica de audio. |
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
-| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido). |
+| `audio/link_metrics.dart` | `AudioLinkMetrics` y `LinkMetricsTracker`: latencia, pérdida y calidad del enlace a partir del latido. |
+| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas). |
 | `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin, arranca/actualiza/detiene la notificación y expone las pulsaciones del botón **Stop**. |
 | `background/streaming_task_handler.dart` | `TaskHandler` del servicio y punto de entrada del isolate de la notificación; reenvía **Stop** al isolate principal. |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard` y `ConnectionAction`. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard`, `LiveMetricsSection` y `ConnectionAction`. |
 
 ## Flujo de datos
 
@@ -37,7 +38,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    envía al receptor. Los bytes sobrantes quedan para el siguiente trozo.
 6. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
    socket y escucha `CSPKPONG`. Si pasan 3 s sin respuesta (o falla el envío),
-   `AudioUdpSender` emite `connectionLost` una sola vez.
+   `AudioUdpSender` emite `connectionLost` una sola vez. Cada ping/pong también
+   actualiza `LinkMetricsTracker` y publica las métricas en `linkMetrics`.
 7. `EmisorController` reacciona a `connectionLost`: pasa a `reconnecting`,
    detiene el envío, cambia la notificación a *Connection lost. Reconnecting…*
    y reintenta `discoverReceiver()` con espera creciente hasta recuperar al
@@ -86,6 +88,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   receptor y el botón vuelve a ser **Connect** para reintentar. Durante
   `reconnecting` el botón inferior queda deshabilitado y **Close connection**
   sigue visible para cancelar la reconexión.
+- **Métricas del enlace:** `LiveMetricsSection` solo se compone en `streaming`.
+  La latencia es el RTT del latido dividido entre 2 (un sentido) y la pérdida
+  es el porcentaje de pings resueltos sin `CSPKPONG`, no de paquetes de audio.
+  Los umbrales de `LinkQuality` viven en `LinkMetricsTracker` (Good ≤ 60 ms y
+  < 2 %; Fair ≤ 150 ms y < 10 %; el resto, Poor). Si cambias el cálculo,
+  actualiza `test/link_metrics_test.dart`; no añadas números de secuencia al
+  audio sin cambiar ambos protocolos y el receptor.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
@@ -95,11 +104,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 ## Pruebas y verificación
 
-Solo se prueba el empaquetador; no hay tests de socket ni de UI:
+Solo se prueban el empaquetador y las métricas del enlace; no hay tests de
+socket ni de UI:
 
 ```bash
 cd mobile_emisor
-flutter test          # test/pcm_packetizer_test.dart
+flutter test          # test/pcm_packetizer_test.dart y test/link_metrics_test.dart
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 
