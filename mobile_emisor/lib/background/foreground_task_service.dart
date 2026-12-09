@@ -30,7 +30,7 @@ class ForegroundTaskService {
         eventAction: ForegroundTaskEventAction.nothing(),
         allowWakeLock: true,
         allowWifiLock: true,
-        stopWithTask: true,
+        stopWithTask: false,
       ),
     );
     FlutterForegroundTask.initCommunicationPort();

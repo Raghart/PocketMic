@@ -69,8 +69,11 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Servicio en primer plano:** el audio y el socket siguen en el isolate
   principal; `StreamingTaskHandler` solo mantiene el servicio y reenvía el botón
   **Stop** por `FlutterForegroundTask.sendDataToMain`. No muevas la captura al
-  `TaskHandler`: duplicaría el estado del envío. `stopWithTask: true` hace que
-  el servicio termine si el usuario quita la tarea de la app.
+  `TaskHandler`: duplicaría el estado del envío. `stopWithTask` debe quedar en
+  `false` (también en `AndroidManifest.xml`): al bloquear la pantalla Android
+  pausa la Activity y el servicio se detendría, cortando el audio. Con `false`
+  el servicio y la notificación siguen activos hasta que el usuario detiene la
+  transmisión desde la app.
 - **Idioma de la interfaz:** todo texto visible para el usuario (títulos,
   botones, mensajes, tooltips y la sección de estado) va **en inglés**. Es una
   preferencia de producto del emisor. Los comentarios y la documentación pueden
