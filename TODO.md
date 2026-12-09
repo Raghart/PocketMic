@@ -3,8 +3,8 @@
 1. ~~Desarrollar el emisor en Flutter dentro de `app_movil/`: grabar la voz del usuario y transmitirla en streaming por UDP~~.
 2. ~~Refactorizar el receptor para recibir audio por UDP y reproducirlo en VB-CABLE~~.
 3. Things to implement:
-   - Reconexión automática: si se cae el WiFi, la app reintenta sola.
-   - Al desconectar el receptor por X razon mientras el emisor este conectado, este debera reaccionar e informar de que hubo un problema de conexion.
+   - ~~Reconexión automática: si se cae el WiFi, la app reintenta sola.~~
+   - ~~Al desconectar el receptor por X razon mientras el emisor este conectado, este debera reaccionar e informar de que hubo un problema de conexion~~.
    - ~~Indicador de estado: conectando, transmitiendo, error~~.
    - Silenciar (mute): un botón para pausar el envío sin desconectar.
    - Métricas simples: latencia o paquetes perdidos. Muestran criterio técnico.
