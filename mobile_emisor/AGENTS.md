@@ -50,8 +50,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Errores posteriores a `start`:** los fallos del micrófono se publican en
   `AudioUdpSender.errors`; `EmisorController` los escucha, pasa a `error` y
   emite el aviso por su stream `messages`. Las caídas de red se publican en
-  `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`. No
-  lances excepciones desde los callbacks.
+  `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`; la
+  reconexión no muestra snackbar, el estado de la UI ya la indica. No lances
+  excepciones desde los callbacks.
 - **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela su
   suscripción a errores, cierra el stream de avisos y libera el sender;
   `EmisorPage` solo cancela su suscripción a `messages`. El controlador ignora

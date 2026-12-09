@@ -155,7 +155,6 @@ class EmisorController extends ChangeNotifier {
     final generation = ++_recoveryGeneration;
     _state = EmisorState.reconnecting;
     _statusMessage = 'Connection lost. Searching for the receiver…';
-    _messages.add('Connection lost. Trying to reconnect…');
     _notify();
 
     await _sender.stop();
@@ -193,7 +192,6 @@ class EmisorController extends ChangeNotifier {
         _recovering = false;
         _state = EmisorState.streaming;
         _statusMessage = 'Sending audio to ${receiver.label}';
-        _messages.add('Reconnected to ${receiver.label}');
         _notify();
         return;
       }
