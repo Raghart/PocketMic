@@ -36,7 +36,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
   - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` por broadcast y espera `CSPKPONG` con un timeout antes de empezar. La respuesta identifica al receptor y aporta su IP. El receptor responde ese sondeo desde el mismo puerto de escucha.
   - **Detección de caídas y reconexión:** mientras transmite, el emisor repite `CSPKPING` cada segundo por el mismo socket de audio. Si pasan 3 s sin `CSPKPONG` (por ejemplo, al perderse el WiFi), detiene el envío, pasa a estado *Reconnecting* y reintenta el descubrimiento periódicamente hasta recuperar al receptor, sin intervención del usuario.
-  - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada (pendiente).
+  - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada. Se inicia al empezar a transmitir y muestra un aviso permanente con un botón **Stop**; el servicio se detiene al parar el envío, cerrar la conexión o producirse un error.
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
   - Si VB-CABLE no está instalado, deshabilitado o no puede reproducir audio, el receptor falla con un error explícito en lugar de usar otra salida.
@@ -60,6 +60,11 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 5. Mientras hay conexión (o se está reconectando), el icono de **Close
    connection** aparece en la barra superior. Al pulsarlo se cancela la
    reconexión, se detiene la transmisión y se vuelve al estado inicial.
+6. Mientras se transmite, un servicio en primer plano mantiene la captura
+   activa con la pantalla apagada. La notificación permanente **Microphone
+   active** indica que se está recopilando audio y ofrece un botón **Stop** que
+   detiene la transmisión sin abrir la app. Durante una reconexión el texto
+   cambia a *Connection lost. Reconnecting…*.
 
 La pantalla incluye una sección **APP STATUS** que muestra en todo momento el
 estado actual de la app con icono y etiqueta: *Disconnected* (sin receptor),
@@ -82,25 +87,34 @@ mensaje habitual de que no fue posible la conexión.
   flutter run
   ```
 
-La lógica vive en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/):
+La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
 
 - `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
 - `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
   broadcast, y `AudioUdpSender` para abrir el socket, capturar, enviar y
   comprobar la conexión con un sondeo periódico.
+- `background/foreground_task_service.dart`: inicia, actualiza y detiene el
+  servicio en primer plano y su notificación.
+- `background/streaming_task_handler.dart`: `TaskHandler` del servicio; reenvía
+  al isolate principal la pulsación del botón **Stop** de la notificación.
 - `ui/emisor_page.dart`: composición de la pantalla; delega la lógica en
   `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
 
 Dependencias y permisos necesarios:
 
 - [`record`](https://pub.dev/packages/record) (`^7.2.0`) para capturar el micrófono.
-- `android.permission.RECORD_AUDIO` y `android.permission.INTERNET` declarados en
-  `android/app/src/main/AndroidManifest.xml`.
+- [`flutter_foreground_task`](https://pub.dev/packages/flutter_foreground_task)
+  (`^11.0.3`) para el servicio en primer plano con notificación.
+- `android.permission.RECORD_AUDIO`, `android.permission.INTERNET`,
+  `android.permission.FOREGROUND_SERVICE`,
+  `android.permission.FOREGROUND_SERVICE_MICROPHONE` y
+  `android.permission.POST_NOTIFICATIONS` declarados en
+  `android/app/src/main/AndroidManifest.xml`, junto con el `<service>` del
+  plugin con `foregroundServiceType="microphone"`.
 
 Pendiente:
 
-- Servicio en primer plano para seguir capturando con la pantalla apagada.
 - Prueba extremo a extremo entre el emisor y el receptor.
 
 ## Receptor en Python (Windows)

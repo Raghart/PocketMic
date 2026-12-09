@@ -19,6 +19,7 @@ asumir arquitectura, protocolo o requisitos.
 | --- | --- |
 | [`mobile_emisor/`](mobile_emisor/) | App Android en Flutter/Dart. Captura el micrófono y envía PCM por UDP. |
 | [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) | Protocolo, empaquetado y envío UDP. |
+| [`mobile_emisor/lib/background/`](mobile_emisor/lib/background/) | Servicio en primer plano y notificación mientras se transmite. |
 | [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/) | Pantalla de conexión y grabación. |
 | [`receptor/`](receptor/) | App de consola en Python 3.12 para Windows. Recibe y reproduce en VB-CABLE. |
 | [`receptor/audio/`](receptor/audio/) | VB-CABLE, reproducción y TTS. |
@@ -60,7 +61,8 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 1. El usuario pulsa "Connect" en el emisor → sondeo `CSPKPING`.
 2. El receptor responde `CSPKPONG` y queda escuchando.
 3. El emisor captura el micrófono, reempaqueta a 1920 bytes y envía por UDP.
-   Mientras tanto sondea al receptor cada segundo.
+   Mientras tanto sondea al receptor cada segundo y mantiene un servicio en
+   primer plano con una notificación que avisa de que el micrófono está activo.
 4. El receptor filtra por tamaño, encola el PCM y lo reproduce en VB-CABLE.
 5. Si el receptor deja de responder, el emisor pasa a *Reconnecting* y vuelve a
    buscarlo; al recuperarlo reanuda el envío.

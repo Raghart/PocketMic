@@ -12,6 +12,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
 | `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido). |
+| `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin, arranca/actualiza/detiene la notificación y expone las pulsaciones del botón **Stop**. |
+| `background/streaming_task_handler.dart` | `TaskHandler` del servicio y punto de entrada del isolate de la notificación; reenvía **Stop** al isolate principal. |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
@@ -27,18 +29,24 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 3. Al grabar, `AudioUdpSender.start()` realiza: permiso de micrófono →
    socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz. El destino
    es la dirección devuelta por el descubrimiento.
-4. Cada trozo del stream entra en `PcmPacketizer` y cada paquete completo se
+4. Cuando el envío arranca, `EmisorController` pide a `ForegroundTaskService`
+   que inicie el servicio en primer plano con tipo `microphone` y una
+   notificación permanente (*Microphone active*). Si Android deniega las
+   notificaciones se avisa por `messages`, pero la transmisión continúa.
+5. Cada trozo del stream entra en `PcmPacketizer` y cada paquete completo se
    envía al receptor. Los bytes sobrantes quedan para el siguiente trozo.
-5. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
+6. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
    socket y escucha `CSPKPONG`. Si pasan 3 s sin respuesta (o falla el envío),
    `AudioUdpSender` emite `connectionLost` una sola vez.
-6. `EmisorController` reacciona a `connectionLost`: pasa a `reconnecting`,
-   detiene el envío y reintenta `discoverReceiver()` con espera creciente hasta
-   recuperar al receptor; entonces reinicia el envío. `closeConnection()` y
-   `dispose()` cancelan ese bucle.
-7. `stop()` cancela el latido y las suscripciones, detiene el grabador, cierra
+7. `EmisorController` reacciona a `connectionLost`: pasa a `reconnecting`,
+   detiene el envío, cambia la notificación a *Connection lost. Reconnecting…*
+   y reintenta `discoverReceiver()` con espera creciente hasta recuperar al
+   receptor; entonces reinicia el envío y restaura el texto de la notificación.
+   `closeConnection()` y `dispose()` cancelan ese bucle y detienen el servicio.
+8. `stop()` cancela el latido y las suscripciones, detiene el grabador, cierra
    el socket y descarta el resto incompleto. `dispose()` además libera el
-   grabador.
+   grabador. El botón **Stop** de la notificación llega por
+   `ForegroundTaskService.stopRequests` y ejecuta `closeConnection()`.
 
 ## Convenciones y puntos delicados del emisor
 
@@ -53,10 +61,16 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`; la
   reconexión no muestra snackbar, el estado de la UI ya la indica. No lances
   excepciones desde los callbacks.
-- **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela su
-  suscripción a errores, cierra el stream de avisos y libera el sender;
+- **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela sus
+  suscripciones (errores, caída de conexión y botón Stop), cierra el stream de
+  avisos, libera el sender y detiene el servicio en primer plano;
   `EmisorPage` solo cancela su suscripción a `messages`. El controlador ignora
   los `await` que terminan tras `dispose()`.
+- **Servicio en primer plano:** el audio y el socket siguen en el isolate
+  principal; `StreamingTaskHandler` solo mantiene el servicio y reenvía el botón
+  **Stop** por `FlutterForegroundTask.sendDataToMain`. No muevas la captura al
+  `TaskHandler`: duplicaría el estado del envío. `stopWithTask: true` hace que
+  el servicio termine si el usuario quita la tarea de la app.
 - **Idioma de la interfaz:** todo texto visible para el usuario (títulos,
   botones, mensajes, tooltips y la sección de estado) va **en inglés**. Es una
   preferencia de producto del emisor. Los comentarios y la documentación pueden
@@ -69,10 +83,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   receptor y el botón vuelve a ser **Connect** para reintentar. Durante
   `reconnecting` el botón inferior queda deshabilitado y **Close connection**
   sigue visible para cancelar la reconexión.
-- **Permisos:** `RECORD_AUDIO` e `INTERNET` están en
-  `android/app/src/main/AndroidManifest.xml`. Un permiso nuevo debe ir ahí.
-- **Pendiente conocido:** no hay servicio en primer plano; la captura puede
-  detenerse con la pantalla apagada. No lo presentes como implementado.
+- **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
+  `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
+  `flutter_foreground_task` con `foregroundServiceType="microphone"`. Un permiso
+  nuevo debe ir ahí. No pidas la exención de optimización de batería: se decidió
+  no mostrarla.
 
 ## Pruebas y verificación
 

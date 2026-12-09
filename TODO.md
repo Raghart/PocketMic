@@ -10,6 +10,5 @@
    - Silenciar (mute): un botón para pausar el envío sin desconectar.
    - Métricas simples: latencia o paquetes perdidos. Muestran criterio técnico.
    - Cifrado básico del audio (algo valorado si hablas de seguridad).
-   - Arregla el bug que cuando el tlf se bloquea, se interrumpe la transmision de archivos del emisor al receptor, deberia seguir funcionando hasta que se pause nuevamente el telefono o al menos impedir que se bloquee el tlf mientras esta activa la APP.
 4. Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes. 
 5. Make the mobile APP emisor more cute.

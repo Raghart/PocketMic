@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../audio/udp_audio_sender.dart';
+import '../background/foreground_task_service.dart';
 import 'emisor_state.dart';
 
 /// Lógica de conexión y grabación del emisor.
@@ -11,19 +12,27 @@ import 'emisor_state.dart';
 /// usuario puede disparar. La UI se limita a observar los cambios y componer
 /// los widgets con esos datos.
 class EmisorController extends ChangeNotifier {
-  EmisorController({AudioUdpSender? sender})
-    : _sender = sender ?? AudioUdpSender() {
+  EmisorController({
+    AudioUdpSender? sender,
+    ForegroundTaskService? foregroundTask,
+  }) : _sender = sender ?? AudioUdpSender(),
+       _foregroundTask = foregroundTask ?? ForegroundTaskService() {
     _errorsSubscription = _sender.errors.listen(_onSenderError);
     _connectionLostSubscription = _sender.connectionLost.listen(
       (_) => _onConnectionLost(),
     );
+    _stopRequestsSubscription = _foregroundTask.stopRequests.listen(
+      (_) => unawaited(closeConnection()),
+    );
   }
 
   final AudioUdpSender _sender;
+  final ForegroundTaskService _foregroundTask;
   final StreamController<String> _messages =
       StreamController<String>.broadcast();
   StreamSubscription<Object>? _errorsSubscription;
   StreamSubscription<void>? _connectionLostSubscription;
+  StreamSubscription<void>? _stopRequestsSubscription;
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
@@ -86,6 +95,7 @@ class EmisorController extends ChangeNotifier {
     try {
       if (_state == EmisorState.streaming) {
         await _sender.stop();
+        await _foregroundTask.stop();
         if (_disposed) {
           return;
         }
@@ -99,8 +109,17 @@ class EmisorController extends ChangeNotifier {
         if (_disposed) {
           return;
         }
+        final serviceWarning = await _foregroundTask.start(
+          receiverLabel: receiver.label,
+        );
+        if (_disposed) {
+          return;
+        }
         _state = EmisorState.streaming;
         _statusMessage = 'Sending audio to ${receiver.label}';
+        if (serviceWarning != null) {
+          _messages.add(serviceWarning);
+        }
       }
       _notify();
     } on AudioSenderException catch (error) {
@@ -125,6 +144,7 @@ class EmisorController extends ChangeNotifier {
     _notify();
 
     await _sender.stop();
+    await _foregroundTask.stop();
     if (_disposed) {
       return;
     }
@@ -161,6 +181,10 @@ class EmisorController extends ChangeNotifier {
     if (!_isRecoveryActive(generation)) {
       return;
     }
+    await _foregroundTask.showReconnecting();
+    if (!_isRecoveryActive(generation)) {
+      return;
+    }
 
     var delay = const Duration(seconds: 1);
     while (_isRecoveryActive(generation)) {
@@ -193,6 +217,7 @@ class EmisorController extends ChangeNotifier {
         _state = EmisorState.streaming;
         _statusMessage = 'Sending audio to ${receiver.label}';
         _notify();
+        await _foregroundTask.update(receiverLabel: receiver.label);
         return;
       }
 
@@ -226,6 +251,7 @@ class EmisorController extends ChangeNotifier {
     _statusMessage = message;
     _notify();
     _messages.add(message);
+    unawaited(_foregroundTask.stop());
   }
 
   void _notify() {
@@ -240,8 +266,10 @@ class EmisorController extends ChangeNotifier {
     _cancelRecovery();
     _errorsSubscription?.cancel();
     _connectionLostSubscription?.cancel();
+    _stopRequestsSubscription?.cancel();
     _messages.close();
     _sender.dispose();
+    unawaited(_foregroundTask.dispose());
     super.dispose();
   }
 }
