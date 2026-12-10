@@ -9,5 +9,5 @@
    - ~~Servicio en primer plano (foreground service): que el audio siga enviándose con la pantalla apagada o la app en segundo plano. En Android esto es importante para un uso real. (Solve the issue that when the phone blocks (black screen) the APP is not transmiting sound anymore. The behaviour should be similar to Discord call that while blocked, it should appear a notification that the APPs is working. All the logic about button stopping you can discard it for now)~~
    - ~~Métricas simples: latencia o paquetes perdidos. Muestran criterio técnico.~~
    - Cifrado básico del audio (algo valorado si hablas de seguridad).
-4. Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes. 
+4. ~~Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes.~~ 
 5. Make the mobile APP emisor more cute.
