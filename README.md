@@ -70,9 +70,10 @@ La pantalla incluye una sección **APP STATUS** que muestra en todo momento el
 estado actual de la app con icono y etiqueta: *Disconnected* (sin receptor),
 *Searching* (sondeando la red), *Connected* (receptor encontrado, sin
 transmitir), *Streaming* (enviando audio por UDP), *Reconnecting* (conexión
-perdida, reintentando) y *Error* (fallo inesperado de micrófono o socket, con
-opción de reintentar). Todos los textos de la interfaz del emisor están en
-inglés.
+perdida, reintentando) y *Error* (fallo de micrófono, permiso o red, con opción
+de reintentar). Los mensajes de error son genéricos, accionables y no exponen
+detalles técnicos; el diagnóstico completo queda solo en los logs. Todos los
+textos de la interfaz del emisor están en inglés.
 
 Mientras transmite, la pantalla añade una sección **LIVE METRICS** con la
 latencia, el porcentaje de paquetes perdidos y la calidad del enlace (*Good*,
@@ -100,6 +101,8 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
 - `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
 - `link_metrics.dart`: acumula los pings del latido y calcula latencia, pérdida y calidad del enlace.
+- `audio_error.dart`: categorías internas de error (permiso, micrófono, red,
+  captura) y el detalle técnico reservado para diagnóstico.
 - `udp_audio_sender.dart`: `discoverReceiver()` para encontrar al receptor por
   broadcast, y `AudioUdpSender` para abrir el socket, capturar, enviar y
   comprobar la conexión con un sondeo periódico.
@@ -109,6 +112,8 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
   al isolate principal la pulsación del botón **Stop** de la notificación.
 - `ui/emisor_page.dart`: composición de la pantalla; delega la lógica en
   `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
+- `ui/emisor_error.dart`: traduce errores internos a mensajes seguros en inglés
+  para la tarjeta de estado y los avisos de la app.
 
 Dependencias y permisos necesarios:
 

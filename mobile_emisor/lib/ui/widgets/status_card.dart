@@ -4,10 +4,18 @@ import '../emisor_state.dart';
 
 /// Tarjeta con el detalle de la conexión o del último error.
 class StatusCard extends StatelessWidget {
-  const StatusCard({super.key, required this.state, required this.message});
+  const StatusCard({
+    super.key,
+    required this.state,
+    required this.message,
+    this.errorTitle,
+  });
 
   final EmisorState state;
   final String? message;
+
+  /// Título específico del último error, ya libre de detalles técnicos.
+  final String? errorTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +44,7 @@ class StatusCard extends StatelessWidget {
       EmisorState.error => (
         Icons.error_outline,
         theme.colorScheme.error,
-        'Unexpected error',
+        errorTitle ?? 'Something went wrong',
       ),
       EmisorState.disconnected => (
         Icons.wifi_off,

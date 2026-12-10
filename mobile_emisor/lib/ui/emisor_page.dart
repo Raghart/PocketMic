@@ -71,6 +71,7 @@ class _EmisorPageState extends State<EmisorPage> {
                           StatusCard(
                             state: _controller.state,
                             message: _controller.statusMessage,
+                            errorTitle: _controller.errorTitle,
                           ),
                           if (_controller.state == EmisorState.streaming) ...[
                             const SizedBox(height: 16),

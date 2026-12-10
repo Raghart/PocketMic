@@ -12,11 +12,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
 | `audio/link_metrics.dart` | `AudioLinkMetrics` y `LinkMetricsTracker`: latencia, pérdida y calidad del enlace a partir del latido. |
+| `audio/audio_error.dart` | `AudioSenderErrorKind` y `AudioSenderException`: categorías internas de error (permiso, micrófono, red, captura) con el detalle técnico solo para diagnóstico. |
 | `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas). |
 | `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin, arranca/actualiza/detiene la notificación y expone las pulsaciones del botón **Stop**. |
 | `background/streaming_task_handler.dart` | `TaskHandler` del servicio y punto de entrada del isolate de la notificación; reenvía **Stop** al isolate principal. |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
+| `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard`, `LiveMetricsSection` y `ConnectionAction`. |
 
@@ -58,11 +60,23 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Chunks del micrófono:** `record` no garantiza tamaños. Nunca envíes un trozo
   directamente; todo pasa por `PcmPacketizer` con `AudioProtocol.bytesPerPacket`.
 - **Errores posteriores a `start`:** los fallos del micrófono se publican en
-  `AudioUdpSender.errors`; `EmisorController` los escucha, pasa a `error` y
-  emite el aviso por su stream `messages`. Las caídas de red se publican en
+  `AudioUdpSender.errors` como `AudioSenderException` con su
+  `AudioSenderErrorKind`; `EmisorController` los traduce con
+  `emisorErrorForSender()` a un `EmisorError`, pasa a `error` y emite el aviso
+  por su stream `messages`. Las caídas de red se publican en
   `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`; la
   reconexión no muestra snackbar, el estado de la UI ya la indica. No lances
   excepciones desde los callbacks.
+- **Mensajes de error seguros:** lo que ve el usuario vive solo en
+  `ui/emisor_error.dart` (títulos y mensajes en inglés, genéricos y
+  accionables). Nunca interpoles `$error`, `toString()`, nombres de plugins,
+  códigos ni detalles de socket en `statusMessage`, `messages` o en la
+  notificación. El detalle técnico va únicamente a `debugPrint` o al `cause`
+  de `AudioSenderException`. Al añadir un error nuevo, añade su categoría,
+  su mensaje seguro y el test de mapeo en `test/emisor_error_test.dart`.
+- **Fallo de limpieza:** `closeConnection()` y los fallos al detener la captura
+  no deben dejar `isBusy` bloqueado ni pisar el estado que provocó el usuario;
+  se registran en el log y la UI vuelve a un estado utilizable.
 - **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela sus
   suscripciones (errores, caída de conexión y botón Stop), cierra el stream de
   avisos, libera el sender y detiene el servicio en primer plano;
@@ -104,12 +118,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 ## Pruebas y verificación
 
-Solo se prueban el empaquetador y las métricas del enlace; no hay tests de
-socket ni de UI:
+Se prueban el empaquetador, las métricas del enlace y el mapeo de errores a
+mensajes seguros; no hay tests de socket ni de UI:
 
 ```bash
 cd mobile_emisor
-flutter test          # test/pcm_packetizer_test.dart y test/link_metrics_test.dart
+flutter test          # pcm_packetizer, link_metrics y emisor_error
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 

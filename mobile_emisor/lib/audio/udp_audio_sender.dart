@@ -4,19 +4,12 @@ import 'dart:typed_data';
 
 import 'package:record/record.dart';
 
+import 'audio_error.dart';
 import 'audio_protocol.dart';
 import 'link_metrics.dart';
 import 'pcm_packetizer.dart';
 
-/// Error de la lógica de emisión (permiso, configuración o socket).
-class AudioSenderException implements Exception {
-  const AudioSenderException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'AudioSenderException: $message';
-}
+export 'audio_error.dart';
 
 /// Receptor descubierto en la red local.
 class DiscoveredReceiver {
@@ -47,19 +40,31 @@ Future<DiscoveredReceiver?> discoverReceiver({
     activeSocket.broadcastEnabled = true;
 
     final response = Completer<DiscoveredReceiver?>();
-    subscription = activeSocket.listen((event) {
-      if (event != RawSocketEvent.read) {
-        return;
-      }
-      final datagram = activeSocket.receive();
-      if (datagram != null && _isPong(datagram.data)) {
-        if (!response.isCompleted) {
-          response.complete(
-            DiscoveredReceiver(address: datagram.address, port: datagram.port),
-          );
+    subscription = activeSocket.listen(
+      (event) {
+        if (event != RawSocketEvent.read) {
+          return;
         }
-      }
-    });
+        final datagram = activeSocket.receive();
+        if (datagram != null && _isPong(datagram.data)) {
+          if (!response.isCompleted) {
+            response.complete(
+              DiscoveredReceiver(
+                address: datagram.address,
+                port: datagram.port,
+              ),
+            );
+          }
+        }
+      },
+      onError: (Object _) {
+        // Un error del socket durante el sondeo equivale a no encontrar
+        // receptor; el controlador decidirá qué mostrar al usuario.
+        if (!response.isCompleted) {
+          response.complete(null);
+        }
+      },
+    );
 
     final broadcast = InternetAddress(_broadcastAddress);
     // Se repite el sondeo por si se pierde algún datagrama UDP.
@@ -82,7 +87,8 @@ Future<DiscoveredReceiver?> discoverReceiver({
 /// Los errores del micrófono se publican en [errors].
 class AudioUdpSender {
   final AudioRecorder _recorder = AudioRecorder();
-  final StreamController<Object> _errors = StreamController<Object>.broadcast();
+  final StreamController<AudioSenderException> _errors =
+      StreamController<AudioSenderException>.broadcast();
   final StreamController<void> _connectionLost =
       StreamController<void>.broadcast();
   final StreamController<AudioLinkMetrics> _linkMetrics =
@@ -104,8 +110,8 @@ class AudioUdpSender {
 
   bool get isStreaming => _isStreaming;
 
-  /// Errores asíncronos de captura o de envío.
-  Stream<Object> get errors => _errors.stream;
+  /// Errores asíncronos de captura o de envío, ya categorizados.
+  Stream<AudioSenderException> get errors => _errors.stream;
 
   /// Se emite una vez cuando el receptor deja de responder al sondeo periódico
   /// o el socket deja de poder enviar. El controlador decide cómo recuperarse.
@@ -121,26 +127,37 @@ class AudioUdpSender {
     required int port,
   }) async {
     if (_disposed) {
-      throw const AudioSenderException('El emisor ya fue liberado.');
+      throw const AudioSenderException(AudioSenderErrorKind.disposed);
     }
     if (_isStreaming) {
-      throw const AudioSenderException('Ya hay una transmisión activa.');
+      throw const AudioSenderException(AudioSenderErrorKind.alreadyStreaming);
     }
     if (!_isValidPort(port)) {
-      throw const AudioSenderException('El puerto debe estar entre 1 y 65535.');
+      throw const AudioSenderException(AudioSenderErrorKind.invalidPort);
     }
 
-    final hasPermission = await _recorder.hasPermission();
-    if (!hasPermission) {
-      throw const AudioSenderException(
-        'No hay permiso para usar el micrófono.',
+    bool hasPermission;
+    try {
+      hasPermission = await _recorder.hasPermission();
+    } on Exception catch (error) {
+      throw AudioSenderException(
+        AudioSenderErrorKind.microphoneUnavailable,
+        cause: error,
       );
     }
+    if (!hasPermission) {
+      throw const AudioSenderException(AudioSenderErrorKind.permissionDenied);
+    }
 
-    final socket = await RawDatagramSocket.bind(
-      _bindAddressFor(receiverAddress),
-      0,
-    );
+    final RawDatagramSocket socket;
+    try {
+      socket = await RawDatagramSocket.bind(
+        _bindAddressFor(receiverAddress),
+        0,
+      );
+    } on SocketException catch (error) {
+      throw AudioSenderException(AudioSenderErrorKind.network, cause: error);
+    }
 
     try {
       final stream = await _recorder.startStream(
@@ -176,14 +193,19 @@ class AudioUdpSender {
       _audioSubscription = stream.listen(
         _sendAudio,
         onError: (Object error, StackTrace stackTrace) {
-          _errors.add(error);
+          _errors.add(
+            AudioSenderException(AudioSenderErrorKind.capture, cause: error),
+          );
           unawaited(stop());
         },
         cancelOnError: true,
       );
-    } catch (_) {
+    } on Exception catch (error) {
       socket.close();
-      rethrow;
+      throw AudioSenderException(
+        AudioSenderErrorKind.microphoneUnavailable,
+        cause: error,
+      );
     }
   }
 
@@ -208,7 +230,9 @@ class AudioUdpSender {
     try {
       await _recorder.stop();
     } on Exception catch (error) {
-      _errors.add(error);
+      _errors.add(
+        AudioSenderException(AudioSenderErrorKind.capture, cause: error),
+      );
     } finally {
       _socket?.close();
       _socket = null;

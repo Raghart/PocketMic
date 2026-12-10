@@ -39,6 +39,12 @@ class ForegroundTaskService {
 
   static const String _channelId = 'microphone_streaming';
   static const int _serviceId = 5005;
+  static const String _notificationWarning =
+      'Notifications are disabled. Enable them to see the microphone notice '
+      'while streaming.';
+  static const String _serviceWarning =
+      'Could not start the background microphone service. Audio may stop '
+      'when the screen is off.';
 
   final StreamController<void> _stopRequests =
       StreamController<void>.broadcast();
@@ -66,23 +72,30 @@ class ForegroundTaskService {
     try {
       permissionWarning = await _ensureNotificationPermission();
     } on Exception catch (error) {
-      permissionWarning = 'Could not request notification permission: $error';
+      debugPrint('Could not request notification permission: $error');
+      permissionWarning = _notificationWarning;
     }
 
-    final result = await FlutterForegroundTask.startService(
-      serviceId: _serviceId,
-      serviceTypes: const [ForegroundServiceTypes.microphone],
-      notificationTitle: 'Microphone active',
-      notificationText: _streamingText(receiverLabel),
-      notificationButtons: const [
-        NotificationButton(id: stopStreamingButtonId, text: 'Stop'),
-      ],
-      callback: startStreamingTask,
-    );
+    final ServiceRequestResult result;
+    try {
+      result = await FlutterForegroundTask.startService(
+        serviceId: _serviceId,
+        serviceTypes: const [ForegroundServiceTypes.microphone],
+        notificationTitle: 'Microphone active',
+        notificationText: _streamingText(receiverLabel),
+        notificationButtons: const [
+          NotificationButton(id: stopStreamingButtonId, text: 'Stop'),
+        ],
+        callback: startStreamingTask,
+      );
+    } on Exception catch (error) {
+      debugPrint('Could not start the foreground service: $error');
+      return _serviceWarning;
+    }
 
     if (result is ServiceRequestFailure) {
-      return 'Could not start the background microphone service: '
-          '${result.error}';
+      debugPrint('Could not start the foreground service: ${result.error}');
+      return _serviceWarning;
     }
 
     _running = true;
@@ -139,18 +152,19 @@ class ForegroundTaskService {
       return null;
     }
 
-    final permission = await FlutterForegroundTask.checkNotificationPermission();
+    final permission =
+        await FlutterForegroundTask.checkNotificationPermission();
     if (permission == NotificationPermission.granted) {
       return null;
     }
 
-    final requested = await FlutterForegroundTask.requestNotificationPermission();
+    final requested =
+        await FlutterForegroundTask.requestNotificationPermission();
     if (requested == NotificationPermission.granted) {
       return null;
     }
 
-    return 'Notifications are disabled. Enable them to see the microphone '
-        'notice while streaming.';
+    return _notificationWarning;
   }
 
   Future<void> _updateNotification(String text) async {
@@ -160,8 +174,10 @@ class ForegroundTaskService {
         notificationText: text,
       );
       if (result is ServiceRequestFailure) {
-        debugPrint('Could not update the foreground notification: '
-            '${result.error}');
+        debugPrint(
+          'Could not update the foreground notification: '
+          '${result.error}',
+        );
       }
     } on Exception catch (error) {
       debugPrint('Could not update the foreground notification: $error');

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../audio/link_metrics.dart';
 import '../audio/udp_audio_sender.dart';
 import '../background/foreground_task_service.dart';
+import 'emisor_error.dart';
 import 'emisor_state.dart';
 
 /// Lógica de conexión y grabación del emisor.
@@ -32,7 +33,7 @@ class EmisorController extends ChangeNotifier {
   final ForegroundTaskService _foregroundTask;
   final StreamController<String> _messages =
       StreamController<String>.broadcast();
-  StreamSubscription<Object>? _errorsSubscription;
+  StreamSubscription<AudioSenderException>? _errorsSubscription;
   StreamSubscription<void>? _connectionLostSubscription;
   StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
   StreamSubscription<void>? _stopRequestsSubscription;
@@ -44,11 +45,15 @@ class EmisorController extends ChangeNotifier {
   bool _recovering = false;
   int _recoveryGeneration = 0;
   String? _statusMessage;
+  String? _errorTitle;
   bool _disposed = false;
 
   EmisorState get state => _state;
   bool get isBusy => _isBusy;
   String? get statusMessage => _statusMessage;
+
+  /// Título corto del último error; solo se muestra en estado `error`.
+  String? get errorTitle => _errorTitle;
 
   /// Métricas del enlace más recientes; la pantalla solo las muestra durante
   /// `streaming`.
@@ -71,7 +76,13 @@ class EmisorController extends ChangeNotifier {
     _statusMessage = 'Searching for a receiver on the local network…';
     _notify();
 
-    final receiver = await discoverReceiver();
+    final DiscoveredReceiver? receiver;
+    try {
+      receiver = await discoverReceiver();
+    } on Exception catch (error) {
+      _setError(EmisorError.network, cause: error);
+      return;
+    }
     if (_disposed) {
       return;
     }
@@ -131,9 +142,9 @@ class EmisorController extends ChangeNotifier {
       }
       _notify();
     } on AudioSenderException catch (error) {
-      _setError(error.message);
+      _setError(emisorErrorForSender(error), cause: error);
     } on Exception catch (error) {
-      _setError('Could not use the microphone: $error');
+      _setError(EmisorError.unexpected, cause: error);
     } finally {
       if (!_disposed) {
         _isBusy = false;
@@ -151,8 +162,14 @@ class EmisorController extends ChangeNotifier {
     _isBusy = true;
     _notify();
 
-    await _sender.stop();
-    await _foregroundTask.stop();
+    try {
+      await _sender.stop();
+      await _foregroundTask.stop();
+    } on Exception catch (error) {
+      // Cerrar la conexión no debe dejar la UI bloqueada aunque falle una
+      // limpieza interna; el detalle queda solo en el log.
+      debugPrint('Could not close the connection cleanly: $error');
+    }
     if (_disposed) {
       return;
     }
@@ -160,12 +177,19 @@ class EmisorController extends ChangeNotifier {
     _isBusy = false;
     _state = EmisorState.disconnected;
     _receiver = null;
+    _errorTitle = null;
     _statusMessage = 'Connection closed';
     _notify();
   }
 
-  void _onSenderError(Object error) {
-    _setError('Audio error: $error');
+  void _onSenderError(AudioSenderException error) {
+    // Los fallos de limpieza al detener la captura no deben pisar el estado
+    // que el usuario ya provocó (por ejemplo, al pulsar Stop).
+    if (_state != EmisorState.streaming) {
+      debugPrint('Ignoring audio error outside streaming: $error');
+      return;
+    }
+    _setError(emisorErrorForSender(error), cause: error);
   }
 
   void _onLinkMetrics(AudioLinkMetrics metrics) {
@@ -204,7 +228,14 @@ class EmisorController extends ChangeNotifier {
 
     var delay = const Duration(seconds: 1);
     while (_isRecoveryActive(generation)) {
-      final receiver = await discoverReceiver();
+      DiscoveredReceiver? receiver;
+      try {
+        receiver = await discoverReceiver();
+      } on Exception catch (error) {
+        // Un fallo inesperado del sondeo no debe cortar el bucle: se sigue
+        // reintentando hasta que el usuario cancele o aparezca el receptor.
+        debugPrint('Receiver discovery failed while reconnecting: $error');
+      }
       if (!_isRecoveryActive(generation)) {
         return;
       }
@@ -216,10 +247,10 @@ class EmisorController extends ChangeNotifier {
             port: receiver.port,
           );
         } on AudioSenderException catch (error) {
-          _setError(error.message);
+          _setError(emisorErrorForSender(error), cause: error);
           return;
         } on Exception catch (error) {
-          _setError('Could not restart the microphone: $error');
+          _setError(EmisorError.unexpected, cause: error);
           return;
         }
 
@@ -256,17 +287,26 @@ class EmisorController extends ChangeNotifier {
     _recoveryGeneration++;
   }
 
-  void _setError(String message) {
+  void _setError(EmisorError error, {Object? cause}) {
     if (_disposed) {
       return;
+    }
+
+    // El detalle técnico solo se registra; nunca se muestra al usuario.
+    if (cause != null) {
+      debugPrint('Emisor error: $cause');
     }
 
     _cancelRecovery();
     _state = EmisorState.error;
     _receiver = null;
-    _statusMessage = message;
+    _errorTitle = error.title;
+    _statusMessage = error.message;
     _notify();
-    _messages.add(message);
+    if (!_messages.isClosed) {
+      _messages.add(error.message);
+    }
+    unawaited(_sender.stop());
     unawaited(_foregroundTask.stop());
   }
 
