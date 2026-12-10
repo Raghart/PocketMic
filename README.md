@@ -122,10 +122,6 @@ Dependencias y permisos necesarios:
   `android/app/src/main/AndroidManifest.xml`, junto con el `<service>` del
   plugin con `foregroundServiceType="microphone"`.
 
-Pendiente:
-
-- Prueba extremo a extremo entre el emisor y el receptor.
-
 ## Receptor en Python (Windows)
 
 La carpeta [`receptor/`](receptor/) contiene el receptor. Escucha al emisor por
