@@ -43,6 +43,10 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - Alternativas consideradas: C# (.NET 8 con NAudio, descartado por su complejidad) y Go (el plan original, con más trabajo para integrarse con el audio de Windows).
 - **Formato de audio:** PCM 16 bits con signo, mono, 48 kHz, sin cabecera. Cada datagrama UDP lleva 20 ms de audio (1920 bytes). El receptor y el emisor deben respetar este formato.
 - **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
+- **Seguridad: el audio viaja sin cifrar por UDP.** Es una decisión deliberada, no una omisión. El objetivo es una red doméstica de confianza y el flujo debe seguir siendo *abrir la app y pulsar un botón*.
+  - **Alcance:** pensado para redes locales de confianza; el sondeo y el audio se mueven dentro de la misma WiFi.
+  - **Tradeoff:** cifrar el UDP añade emparejamiento (por ejemplo, generar y escanear un QR desde la terminal), gestión de claves y más superficie de error. Para una prueba local, ese coste de usabilidad pesa más que el riesgo de que alguien escuche el audio dentro de la propia red.
+  - **Recomendación:** en redes no confiables (públicas, compartidas o con desconocidos), usar una VPN de malla como WireGuard o Tailscale en lugar de transportar el audio en claro.
 
 ## Emisor en Flutter (Android)
 
