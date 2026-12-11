@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'emisor_controller.dart';
 import 'emisor_state.dart';
-import 'widgets/app_state_section.dart';
 import 'widgets/connection_action.dart';
 import 'widgets/emisor_app_bar.dart';
 import 'widgets/live_metrics_section.dart';
@@ -66,8 +65,6 @@ class _EmisorPageState extends State<EmisorPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AppStateSection(state: _controller.state),
-                          const SizedBox(height: 16),
                           StatusCard(
                             state: _controller.state,
                             message: _controller.statusMessage,

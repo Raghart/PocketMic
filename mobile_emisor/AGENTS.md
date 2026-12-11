@@ -20,7 +20,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `AppStateSection`, `StatusCard`, `LiveMetricsSection` y `ConnectionAction`. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `LiveMetricsSection` y `ConnectionAction`. |
 
 ## Flujo de datos
 
@@ -95,10 +95,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   preferencia de producto del emisor. Los comentarios y la documentación pueden
   seguir en español.
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
-  `connected` / `streaming` / `reconnecting` / `error`. `AppStateSection`
-  muestra el estado con icono, color y etiqueta (sin descripción larga);
-  `StatusCard` añade el detalle de la conexión o del error. `isBusy` deshabilita
-  botones durante operaciones asíncronas. Al pasar a `error` se olvida el
+  `connected` / `streaming` / `reconnecting` / `error`. `StatusCard` es el único
+  resumen de estado: muestra icono, color, título y el detalle de la conexión o
+  del error. `isBusy` deshabilita botones durante operaciones asíncronas. Al pasar a `error` se olvida el
   receptor y el botón vuelve a ser **Connect** para reintentar. Durante
   `reconnecting` el botón inferior queda deshabilitado y **Close connection**
   sigue visible para cancelar la reconexión.
