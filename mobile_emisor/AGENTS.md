@@ -58,6 +58,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Import de UI:** el proyecto importa `package:material_ui/material_ui.dart`
   (dependencia `material_ui` en `pubspec.yaml`), no `package:flutter/material.dart`.
   Mantén ese import para no romper la compilación.
+- **Dependencias de presentación:** `google_fonts` (tipografía),
+  `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos) y
+  `flutter_svg` (vectores). Son solo herramientas de UI: no deben introducir
+  lógica de conexión ni de audio. `google_fonts` descarga las fuentes la
+  primera vez; si la app debe funcionar sin red, empaqueta los `.ttf` como
+  assets y declara la familia en `pubspec.yaml`.
 - **Chunks del micrófono:** `record` no garantiza tamaños. Nunca envíes un trozo
   directamente; todo pasa por `PcmPacketizer` con `AudioProtocol.bytesPerPacket`.
 - **Errores posteriores a `start`:** los fallos del micrófono se publican en

@@ -131,6 +131,12 @@ Dependencias y permisos necesarios:
 - [`record`](https://pub.dev/packages/record) (`^7.2.0`) para capturar el micrófono.
 - [`flutter_foreground_task`](https://pub.dev/packages/flutter_foreground_task)
   (`^11.0.3`) para el servicio en primer plano con notificación.
+- [`google_fonts`](https://pub.dev/packages/google_fonts) (`^9.0.0`) para la
+  tipografía del diseño, [`flutter_animate`](https://pub.dev/packages/flutter_animate)
+  (`^4.5.2`) para animaciones declarativas,
+  [`phosphor_flutter`](https://pub.dev/packages/phosphor_flutter) (`^2.1.0`)
+  para los iconos y [`flutter_svg`](https://pub.dev/packages/flutter_svg)
+  (`^2.5.1`) para ilustraciones vectoriales.
 - `android.permission.RECORD_AUDIO`, `android.permission.INTERNET`,
   `android.permission.FOREGROUND_SERVICE`,
   `android.permission.FOREGROUND_SERVICE_MICROPHONE` y
