@@ -10,7 +10,8 @@
    - ~~Métricas simples: latencia o paquetes perdidos. Muestran criterio técnico.~~
    - Cifrado básico del audio (algo valorado si hablas de seguridad).
 4. ~~Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes.~~ 
-5. Make the mobile APP emisor more cute.
-6. Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows.
-7. Un APK de release en GitHub Releases.
-8. Una guía corta que incluya la instalación de VB-Cable.
+5. The starting of the streaming of the APP is slow, need to be faster.
+6. Make the mobile APP emisor more cute.
+7. Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows.
+8. Un APK de release en GitHub Releases.
+9. Una guía corta que incluya la instalación de VB-Cable.
