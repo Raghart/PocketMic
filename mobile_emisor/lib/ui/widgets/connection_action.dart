@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 
 /// Botón inferior: conectar con el receptor o iniciar/detener la grabación.
@@ -46,19 +47,21 @@ class ConnectionAction extends StatelessWidget {
                 : 'Connect',
           ),
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 18),
           ),
         ),
       );
     }
 
-    final background = isRecording ? Colors.red : Colors.blueGrey;
+    final theme = Theme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           isRecording ? 'Tap to stop' : 'Tap to record',
-          style: Theme.of(context).textTheme.bodyMedium,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: EmisorColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 12),
         SizedBox(
@@ -68,8 +71,10 @@ class ConnectionAction extends StatelessWidget {
             onPressed: isBusy ? null : onToggleRecording,
             style: FilledButton.styleFrom(
               shape: const CircleBorder(),
-              backgroundColor: background,
-              foregroundColor: Colors.white,
+              backgroundColor: isRecording
+                  ? EmisorColors.error
+                  : EmisorColors.accent,
+              foregroundColor: EmisorColors.background,
             ),
             child: Icon(isRecording ? Icons.stop : Icons.mic, size: 40),
           ),

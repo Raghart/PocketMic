@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme/emisor_theme.dart';
 import 'ui/emisor_page.dart';
 
 void main() {
@@ -14,9 +15,7 @@ class EmisorApp extends StatelessWidget {
     return MaterialApp(
       title: 'Emisor',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: EmisorTheme.dark,
       home: const EmisorPage(),
     );
   }

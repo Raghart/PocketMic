@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/emisor_theme.dart';
 import '../streaming_time.dart';
 
 /// Tarjeta con el tiempo acumulado en streaming.
@@ -16,15 +17,13 @@ class StreamingTimerCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.timer_outlined,
-              color: theme.colorScheme.outline,
+              color: EmisorColors.outline,
             ),
             const SizedBox(width: 12),
             Column(
@@ -33,7 +32,7 @@ class StreamingTimerCard extends StatelessWidget {
                 Text(
                   'STREAMING TIME',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.outline,
+                    color: EmisorColors.outline,
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -41,6 +40,7 @@ class StreamingTimerCard extends StatelessWidget {
                 Text(
                   formatStreamingDuration(elapsed),
                   style: theme.textTheme.headlineSmall?.copyWith(
+                    color: EmisorColors.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),

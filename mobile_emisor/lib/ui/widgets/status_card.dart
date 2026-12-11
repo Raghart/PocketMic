@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 
 /// Tarjeta con el detalle de la conexión o del último error.
@@ -23,39 +24,37 @@ class StatusCard extends StatelessWidget {
     final (icon, color, title) = switch (state) {
       EmisorState.searching => (
         Icons.wifi_find,
-        theme.colorScheme.primary,
+        EmisorColors.accent,
         'Checking receiver…',
       ),
       EmisorState.connected => (
         Icons.check_circle,
-        Colors.green,
+        EmisorColors.accent,
         'Connection established',
       ),
       EmisorState.streaming => (
         Icons.graphic_eq,
-        Colors.red,
+        EmisorColors.error,
         'Streaming audio',
       ),
       EmisorState.reconnecting => (
         Icons.sync,
-        Colors.orange,
+        EmisorColors.warning,
         'Connection lost',
       ),
       EmisorState.error => (
         Icons.error_outline,
-        theme.colorScheme.error,
+        EmisorColors.error,
         errorTitle ?? 'Something went wrong',
       ),
       EmisorState.disconnected => (
         Icons.wifi_off,
-        theme.colorScheme.outline,
+        EmisorColors.outline,
         'Disconnected',
       ),
     };
 
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -63,13 +62,22 @@ class StatusCard extends StatelessWidget {
           children: [
             Icon(icon, size: 56, color: color),
             const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleLarge),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: EmisorColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             if (message != null) ...[
               const SizedBox(height: 8),
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: EmisorColors.textSecondary,
+                ),
               ),
             ],
           ],

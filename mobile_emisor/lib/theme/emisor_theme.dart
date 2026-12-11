@@ -1,0 +1,124 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Paleta oscura del emisor
+abstract final class EmisorColors {
+  /// Fondo general de la app.
+  static const background = Color(0xFF101319);
+
+  /// Superficie de tarjetas y controles.
+  static const surface = Color(0xFF171C25);
+
+  /// Superficie elevada para estados deshabilitados o resaltados sutiles.
+  static const surfaceRaised = Color(0xFF1E2530);
+
+  /// Borde sutil de tarjetas.
+  static const border = Color(0xFF212833);
+
+  /// Acento lima del diseño (botón principal y estados activos).
+  static const accent = Color(0xFFD8FC76);
+
+  /// Texto principal.
+  static const textPrimary = Color(0xFFF5F7FA);
+
+  /// Texto secundario.
+  static const textSecondary = Color(0xFF8B94A7);
+
+  /// Texto terciario, etiquetas y elementos de bajo contraste.
+  static const outline = Color(0xFF5C6571);
+
+  /// Avisos que requieren atención sin ser un error.
+  static const warning = Color(0xFFF5C451);
+
+  /// Errores y estado de grabación activa.
+  static const error = Color(0xFFFF6B6B);
+}
+
+/// Tema único de la app, centralizado para no repetir colores en los widgets.
+abstract final class EmisorTheme {
+  static ThemeData get dark {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: EmisorColors.accent,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: EmisorColors.accent,
+      onPrimary: EmisorColors.background,
+      secondary: EmisorColors.accent,
+      onSecondary: EmisorColors.background,
+      surface: EmisorColors.background,
+      onSurface: EmisorColors.textPrimary,
+      onSurfaceVariant: EmisorColors.textSecondary,
+      surfaceContainerHighest: EmisorColors.surface,
+      outline: EmisorColors.outline,
+      error: EmisorColors.error,
+      onError: EmisorColors.background,
+    );
+
+    final base = ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: EmisorColors.background,
+    );
+
+    return base.copyWith(
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: EmisorColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
+          color: EmisorColors.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+        iconTheme: const IconThemeData(color: EmisorColors.textSecondary),
+        actionsIconTheme: const IconThemeData(color: EmisorColors.textSecondary),
+      ),
+      cardTheme: CardThemeData(
+        color: EmisorColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: EmisorColors.border),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: EmisorColors.accent,
+          foregroundColor: EmisorColors.background,
+          disabledBackgroundColor: EmisorColors.surfaceRaised,
+          disabledForegroundColor: EmisorColors.outline,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      iconTheme: const IconThemeData(color: EmisorColors.textSecondary),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: EmisorColors.accent,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: EmisorColors.surfaceRaised,
+        contentTextStyle: const TextStyle(color: EmisorColors.textPrimary),
+        actionTextColor: EmisorColors.accent,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      textTheme: base.textTheme.apply(
+        bodyColor: EmisorColors.textPrimary,
+        displayColor: EmisorColors.textPrimary,
+      ),
+    );
+  }
+}

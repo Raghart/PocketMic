@@ -22,6 +22,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
 | `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction`. |
+| `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
 
@@ -58,6 +59,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Import de UI:** el proyecto importa `package:material_ui/material_ui.dart`
   (dependencia `material_ui` en `pubspec.yaml`), no `package:flutter/material.dart`.
   Mantén ese import para no romper la compilación.
+- **Colores de la UI:** el tema vive solo en `theme/emisor_theme.dart`
+  (`EmisorColors` + `EmisorTheme.dark`, aplicado en `main.dart`). Usa esos
+  tokens o el `ColorScheme` del tema; no introduzcas `Color(...)` ni colores
+  Material sueltos en los widgets.
 - **Dependencias de presentación:** `google_fonts` (tipografía),
   `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos) y
   `flutter_svg` (vectores). Son solo herramientas de UI: no deben introducir

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/link_metrics.dart';
+import '../../theme/emisor_theme.dart';
 
 /// Sección compacta con la latencia, la pérdida y la calidad del enlace.
 /// Solo se muestra mientras la app transmite audio.
@@ -14,14 +15,12 @@ class LiveMetricsSection extends StatelessWidget {
     final theme = Theme.of(context);
     final latency = metrics.latencyMs;
     final (qualityLabel, qualityColor) = switch (metrics.quality) {
-      LinkQuality.good => ('Good', Colors.green),
-      LinkQuality.fair => ('Fair', Colors.orange),
-      LinkQuality.poor => ('Poor', theme.colorScheme.error),
+      LinkQuality.good => ('Good', EmisorColors.accent),
+      LinkQuality.fair => ('Fair', EmisorColors.warning),
+      LinkQuality.poor => ('Poor', EmisorColors.error),
     };
 
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -30,7 +29,7 @@ class LiveMetricsSection extends StatelessWidget {
             Text(
               'LIVE METRICS',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.outline,
+                color: EmisorColors.outline,
                 letterSpacing: 1.2,
               ),
             ),
@@ -77,7 +76,7 @@ class _MetricValue extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.titleMedium?.copyWith(
-              color: color,
+              color: color ?? EmisorColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -85,7 +84,7 @@ class _MetricValue extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.outline,
+              color: EmisorColors.outline,
             ),
           ),
         ],
