@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction`. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `StatusCard`, `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off*). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -114,8 +114,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   (`ReceiverRadar`) usa un `AnimationController` continua y respeta
   `disableAnimations`; `DiscoveryPanel` adapta el color, el icono y los textos
   al estado. `isBusy` deshabilita botones durante operaciones asíncronas. Al
-  pasar a `error` se olvida el receptor y el botón vuelve a ser **Connect**
-  para reintentar. Durante `reconnecting` el botón inferior queda deshabilitado
+  pasar a `error` se olvida el receptor y el botón vuelve a ser **Find
+  receivers** para reintentar. Durante `reconnecting` el botón inferior queda deshabilitado
   y **Close connection** sigue visible para cancelar la reconexión.
 - **Tiempo de streaming:** `StreamingTimerCard` se muestra cuando hay receptor
   (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva

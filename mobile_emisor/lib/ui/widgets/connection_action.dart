@@ -1,3 +1,4 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/emisor_theme.dart';
@@ -28,28 +29,44 @@ class ConnectionAction extends StatelessWidget {
       final connecting = state == EmisorState.searching;
       final reconnecting = state == EmisorState.reconnecting;
       final waiting = connecting || reconnecting;
-      return SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: waiting || isBusy ? null : onConnect,
-          icon: waiting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.link),
-          label: Text(
-            reconnecting
-                ? 'Reconnecting…'
-                : connecting
-                ? 'Connecting…'
-                : 'Connect',
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: waiting || isBusy ? null : onConnect,
+              icon: waiting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.search),
+              label: Text(
+                reconnecting
+                    ? 'Reconnecting…'
+                    : connecting
+                    ? 'Searching…'
+                    : 'Find receivers',
+              ),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+              ),
+            ),
           ),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-          ),
-        ),
+          const SizedBox(height: 12),
+          const _MicStatusNote(),
+        ],
+      ).animate().fadeIn(
+        duration: const Duration(milliseconds: 400),
+        delay: const Duration(milliseconds: 100),
+        curve: Curves.easeOut,
+      ).slideY(
+        begin: 0.12,
+        end: 0,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
       );
     }
 
@@ -77,6 +94,36 @@ class ConnectionAction extends StatelessWidget {
               foregroundColor: EmisorColors.background,
             ),
             child: Icon(isRecording ? Icons.stop : Icons.mic, size: 40),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Recordatorio de que el micrófono no se está capturando.
+class _MicStatusNote extends StatelessWidget {
+  const _MicStatusNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.mic_off,
+          size: 14,
+          color: EmisorColors.outline,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          'Mic off · No audio is sent',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: EmisorColors.outline,
+            fontSize: 12,
           ),
         ),
       ],

@@ -13,7 +13,7 @@ El proyecto se compone de dos aplicaciones:
 
 Flujo básico:
 
-1. El usuario pulsa **Connect** y el emisor busca un receptor por broadcast UDP.
+1. El usuario pulsa **Find receivers** y el emisor busca un receptor por broadcast UDP.
 2. El receptor responde y el emisor guarda su IP.
 3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
 4. El receptor recibe los paquetes y reproduce el audio.
@@ -31,7 +31,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 - **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos.
 - **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
   - **Estado actual:** la lógica de captura y envío UDP está implementada en [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) y conectada a la interfaz de [`mobile_emisor/lib/ui/emisor_page.dart`](mobile_emisor/lib/ui/emisor_page.dart).
-  - **Configuración:** no hay que configurar la IP del receptor. Al pulsar **Connect**, el emisor envía el sondeo `CSPKPING` por broadcast UDP al puerto fijo `5005` y usa la IP de origen de la respuesta `CSPKPONG` como destino del audio.
+  - **Configuración:** no hay que configurar la IP del receptor. Al pulsar **Find receivers**, el emisor envía el sondeo `CSPKPING` por broadcast UDP al puerto fijo `5005` y usa la IP de origen de la respuesta `CSPKPONG` como destino del audio.
   - **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
   - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` por broadcast y espera `CSPKPONG` con un timeout antes de empezar. La respuesta identifica al receptor y aporta su IP. El receptor responde ese sondeo desde el mismo puerto de escucha.
@@ -53,7 +53,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. La lógica de
 captura y transmisión está conectada a una interfaz sencilla con este flujo:
 
-1. El usuario pulsa **Connect**. La app envía el sondeo `CSPKPING` por
+1. El usuario pulsa **Find receivers**. La app envía el sondeo `CSPKPING` por
    broadcast UDP al puerto `5005` y espera `CSPKPONG`.
 2. Si algún receptor responde, se guarda su IP y la tarjeta de estado lo
    muestra; el botón inferior pasa a ser el botón circular de **record**.

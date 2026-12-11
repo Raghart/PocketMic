@@ -97,7 +97,7 @@ class _EmisorPageState extends State<EmisorPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                   child: ConnectionAction(
                     state: _controller.state,
                     isBusy: _controller.isBusy,
