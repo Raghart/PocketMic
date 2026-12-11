@@ -37,6 +37,8 @@ class EmisorController extends ChangeNotifier {
   StreamSubscription<void>? _connectionLostSubscription;
   StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
   StreamSubscription<void>? _stopRequestsSubscription;
+  Timer? _streamingTicker;
+  final Stopwatch _streamingStopwatch = Stopwatch();
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
@@ -58,6 +60,10 @@ class EmisorController extends ChangeNotifier {
   /// Métricas del enlace más recientes; la pantalla solo las muestra durante
   /// `streaming`.
   AudioLinkMetrics get linkMetrics => _linkMetrics;
+
+  /// Tiempo acumulado en streaming. Se pausa durante `reconnecting` y vuelve
+  /// a cero al terminar la sesión (Stop, Close connection o error).
+  Duration get streamingElapsed => _streamingStopwatch.elapsed;
 
   /// Mensajes puntuales que la pantalla muestra como aviso (snackbar).
   Stream<String> get messages => _messages.stream;
@@ -118,6 +124,7 @@ class EmisorController extends ChangeNotifier {
         if (_disposed) {
           return;
         }
+        _resetStreamingClock();
         _state = EmisorState.connected;
         _statusMessage = 'Connected to ${receiver.label}';
       } else {
@@ -135,6 +142,7 @@ class EmisorController extends ChangeNotifier {
           return;
         }
         _state = EmisorState.streaming;
+        _startStreamingClock(reset: true);
         _statusMessage = 'Sending audio to ${receiver.label}';
         if (serviceWarning != null) {
           _messages.add(serviceWarning);
@@ -175,6 +183,7 @@ class EmisorController extends ChangeNotifier {
     }
 
     _isBusy = false;
+    _resetStreamingClock();
     _state = EmisorState.disconnected;
     _receiver = null;
     _errorTitle = null;
@@ -213,6 +222,7 @@ class EmisorController extends ChangeNotifier {
   Future<void> _recoverConnection() async {
     _recovering = true;
     final generation = ++_recoveryGeneration;
+    _pauseStreamingClock();
     _state = EmisorState.reconnecting;
     _statusMessage = 'Connection lost. Searching for the receiver…';
     _notify();
@@ -262,6 +272,7 @@ class EmisorController extends ChangeNotifier {
         _receiver = receiver;
         _recovering = false;
         _state = EmisorState.streaming;
+        _startStreamingClock();
         _statusMessage = 'Sending audio to ${receiver.label}';
         _notify();
         await _foregroundTask.update(receiverLabel: receiver.label);
@@ -287,6 +298,30 @@ class EmisorController extends ChangeNotifier {
     _recoveryGeneration++;
   }
 
+  /// Arranca o reanuda el cronómetro de streaming y refresca la UI cada
+  /// segundo mientras corre.
+  void _startStreamingClock({bool reset = false}) {
+    if (reset) {
+      _streamingStopwatch.reset();
+    }
+    _streamingStopwatch.start();
+    _streamingTicker ??= Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _notify(),
+    );
+  }
+
+  void _pauseStreamingClock() {
+    _streamingStopwatch.stop();
+    _streamingTicker?.cancel();
+    _streamingTicker = null;
+  }
+
+  void _resetStreamingClock() {
+    _pauseStreamingClock();
+    _streamingStopwatch.reset();
+  }
+
   void _setError(EmisorError error, {Object? cause}) {
     if (_disposed) {
       return;
@@ -298,6 +333,7 @@ class EmisorController extends ChangeNotifier {
     }
 
     _cancelRecovery();
+    _resetStreamingClock();
     _state = EmisorState.error;
     _receiver = null;
     _errorTitle = error.title;
@@ -320,6 +356,7 @@ class EmisorController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancelRecovery();
+    _resetStreamingClock();
     _errorsSubscription?.cancel();
     _connectionLostSubscription?.cancel();
     _linkMetricsSubscription?.cancel();

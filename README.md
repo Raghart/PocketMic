@@ -79,6 +79,12 @@ de reintentar). Los mensajes de error son genéricos, accionables y no exponen
 detalles técnicos; el diagnóstico completo queda solo en los logs. Todos los
 textos de la interfaz del emisor están en inglés.
 
+En cuanto hay receptor (*Connected*), la pantalla muestra **STREAMING TIME** en
+`0:00`; al empezar a transmitir el contador avanza cada segundo (`m:ss`, o
+`h:mm:ss` al pasar de una hora). Si se pierde la conexión, el tiempo se pausa
+durante *Reconnecting* y se reanuda desde el mismo valor al recuperar el
+receptor. Al detener la transmisión vuelve a `0:00`.
+
 Mientras transmite, la pantalla añade una sección **LIVE METRICS** con la
 latencia, el porcentaje de paquetes perdidos y la calidad del enlace (*Good*,
 *Fair* o *Poor*). Se calcula con el ida y vuelta del latido
@@ -118,6 +124,7 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
   `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
 - `ui/emisor_error.dart`: traduce errores internos a mensajes seguros en inglés
   para la tarjeta de estado y los avisos de la app.
+- `ui/streaming_time.dart`: formatea el tiempo acumulado en streaming.
 
 Dependencias y permisos necesarios:
 

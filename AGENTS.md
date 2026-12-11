@@ -70,9 +70,7 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 
 ## Buenas prácticas de código
 
-- **Pregunta antes de asumir:** si al implementar una tarea surge una duda de
-  alcance, diseño, arquitectura o comportamiento, avisa al usuario, plantea la
-  duda y espera su respuesta; no tomes una decisión unilateral.
+- **Pregunta sobre decisiones de diseno:** si al implementar una tarea surge una duda de alcance, diseño, arquitectura o comportamiento relevantes, avisa al usuario, plantea la duda y espera su respuesta.
 - **Cambios pequeños y enfocados:** una tarea por cambio; evita refactors no
   relacionados.
 - **Sigue el estilo existente:** Dart/Flutter, Kotlin/Android y Python. Respeta

@@ -20,7 +20,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `LiveMetricsSection` y `ConnectionAction`. |
+| `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction`. |
 
 ## Flujo de datos
 
@@ -101,6 +102,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   receptor y el botón vuelve a ser **Connect** para reintentar. Durante
   `reconnecting` el botón inferior queda deshabilitado y **Close connection**
   sigue visible para cancelar la reconexión.
+- **Tiempo de streaming:** `StreamingTimerCard` se muestra cuando hay receptor
+  (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva
+  `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
+  0:00 al arrancar el streaming, se pausa en `reconnecting` y se reanuda al
+  recuperar el receptor sin perder lo acumulado. Stop, Close connection, error y
+  `dispose()` lo reinician a cero. El formateo vive en `ui/streaming_time.dart`.
 - **Métricas del enlace:** `LiveMetricsSection` solo se compone en `streaming`.
   La latencia es el RTT del latido dividido entre 2 (un sentido) y la pérdida
   es el porcentaje de pings resueltos sin `CSPKPONG`, no de paquetes de audio.
@@ -117,12 +124,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 ## Pruebas y verificación
 
-Se prueban el empaquetador, las métricas del enlace y el mapeo de errores a
-mensajes seguros; no hay tests de socket ni de UI:
+Se prueban el empaquetador, las métricas del enlace, el formateo del tiempo de
+streaming y el mapeo de errores a mensajes seguros; no hay tests de socket ni
+de UI:
 
 ```bash
 cd mobile_emisor
-flutter test          # pcm_packetizer, link_metrics y emisor_error
+flutter test          # pcm_packetizer, link_metrics, streaming_time y emisor_error
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 
