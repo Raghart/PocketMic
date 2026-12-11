@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'emisor_controller.dart';
 import 'emisor_state.dart';
 import 'widgets/connection_action.dart';
+import 'widgets/discovery_panel.dart';
 import 'widgets/emisor_app_bar.dart';
 import 'widgets/live_metrics_section.dart';
 import 'widgets/status_card.dart';
@@ -66,11 +67,18 @@ class _EmisorPageState extends State<EmisorPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          StatusCard(
-                            state: _controller.state,
-                            message: _controller.statusMessage,
-                            errorTitle: _controller.errorTitle,
-                          ),
+                          if (_controller.hasReceiver)
+                            StatusCard(
+                              state: _controller.state,
+                              message: _controller.statusMessage,
+                              errorTitle: _controller.errorTitle,
+                            )
+                          else
+                            DiscoveryPanel(
+                              state: _controller.state,
+                              message: _controller.statusMessage,
+                              errorTitle: _controller.errorTitle,
+                            ),
                           if (_controller.hasReceiver) ...[
                             const SizedBox(height: 16),
                             StreamingTimerCard(

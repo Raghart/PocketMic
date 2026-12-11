@@ -70,12 +70,16 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    detiene la transmisión sin abrir la app. Durante una reconexión el texto
    cambia a *Connection lost. Reconnecting…*.
 
-La pantalla incluye una tarjeta de estado central que muestra en todo momento el
-estado actual de la app con icono, color y título: *Disconnected* (sin
-receptor), *Searching* (sondeando la red), *Connected* (receptor encontrado, sin
-transmitir), *Streaming* (enviando audio por UDP), *Reconnecting* (conexión
-perdida, reintentando) y *Error* (fallo de micrófono, permiso o red, con opción
-de reintentar). Los mensajes de error son genéricos, accionables y no exponen
+Mientras no hay receptor, la pantalla muestra una tarjeta central con un radar
+animado: etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not
+connected* o *Searching*), el gráfico con anillos y barrido y el título **Find a
+receiver** con su detalle. Durante la búsqueda el radar acelera con ondas
+expansivas; si falla, la tarjeta muestra el título y el mensaje seguros del
+error. En cuanto hay receptor, la tarjeta pasa a ser el resumen de estado con
+icono, color y título: *Connected* (receptor encontrado, sin transmitir),
+*Streaming* (enviando audio por UDP), *Reconnecting* (conexión perdida,
+reintentando) y *Error* (fallo de micrófono, permiso o red, con opción de
+reintentar). Los mensajes de error son genéricos, accionables y no exponen
 detalles técnicos; el diagnóstico completo queda solo en los logs. Todos los
 textos de la interfaz del emisor están en inglés.
 

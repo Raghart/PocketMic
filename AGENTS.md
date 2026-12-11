@@ -91,7 +91,10 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 - **Concurrencia:** en Flutter/Kotlin respeta el ciclo de vida y no bloquees el
   hilo principal; en Python protege el estado compartido y cierra hilos/streams.
 - **Pruebas:** agrega o actualiza tests cuando cambies lógica. Si no hay
-  infraestructura para algo, dilo en lugar de inventarla.
+  infraestructura para algo, dilo en lugar de inventarla. No agregues tests de
+  golden/imágenes ni comparaciones automáticas para perseguir fidelidad
+  visual con Figma: el diseño es una guía y se ajusta directamente en el
+  widget cuando haga falta.
 - **Dependencias:** justifica cada dependencia nueva; prefiere la librería
   estándar o lo que ya está en uso.
 - **Configuración:** no hardcodees IPs ni secretos; usa argumentos o

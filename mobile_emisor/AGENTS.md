@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction`. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar`, `StatusCard`, `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction`. |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -107,12 +107,16 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   preferencia de producto del emisor. Los comentarios y la documentación pueden
   seguir en español.
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
-  `connected` / `streaming` / `reconnecting` / `error`. `StatusCard` es el único
-  resumen de estado: muestra icono, color, título y el detalle de la conexión o
-  del error. `isBusy` deshabilita botones durante operaciones asíncronas. Al pasar a `error` se olvida el
-  receptor y el botón vuelve a ser **Connect** para reintentar. Durante
-  `reconnecting` el botón inferior queda deshabilitado y **Close connection**
-  sigue visible para cancelar la reconexión.
+  `connected` / `streaming` / `reconnecting` / `error`. Mientras no hay receptor
+  (`disconnected`, `searching` y `error`) se muestra `DiscoveryPanel`, la
+  tarjeta con el radar animado del diseño de Figma; `StatusCard` es el resumen
+  cuando ya hay receptor (`connected`, `streaming` y `reconnecting`). El radar
+  (`ReceiverRadar`) usa un `AnimationController` continua y respeta
+  `disableAnimations`; `DiscoveryPanel` adapta el color, el icono y los textos
+  al estado. `isBusy` deshabilita botones durante operaciones asíncronas. Al
+  pasar a `error` se olvida el receptor y el botón vuelve a ser **Connect**
+  para reintentar. Durante `reconnecting` el botón inferior queda deshabilitado
+  y **Close connection** sigue visible para cancelar la reconexión.
 - **Tiempo de streaming:** `StreamingTimerCard` se muestra cuando hay receptor
   (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva
   `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
@@ -144,6 +148,10 @@ cd mobile_emisor
 flutter test          # pcm_packetizer, link_metrics, streaming_time y emisor_error
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
+
+El diseño de Figma es una guía, no un contrato pixel-perfect: no agregues tests
+de golden/imágenes ni comparaciones automáticas para igualarlo. Si hace falta un
+ajuste visual, se cambia el widget directamente.
 
 Para correr la app:
 
