@@ -79,13 +79,15 @@ la tarjeta ya explica la acción. El radar es siempre estático: como el sondeo 
 la red local suele resolverse al instante, no hay barrido ni ondas que animar. Si
 falla, la tarjeta muestra el título y el mensaje seguros del error. En cuanto hay
 receptor, la tarjeta se funde con un único panel **VOICE INPUT** con una píldora
-de estado (*Standby*, *Streaming* o *Reconnecting*), un micrófono con anillos y
-barras de audio que se animan al transmitir, el tiempo de streaming y la calidad
-del enlace. Ambas tarjetas comparten la misma altura para que el diseño no salte
+de estado (*Standby*, *Streaming* o *Reconnecting*), un micrófono con anillos
+estáticos y barras de nivel cuyo alto sigue el volumen real capturado por el
+micrófono, el tiempo de streaming y la calidad del enlace. Ambas tarjetas comparten la misma altura para que el diseño no salte
 entre estados; el radar se encoge si un mensaje de error necesita más espacio.
 Los mensajes de error son genéricos, accionables y no exponen detalles técnicos;
 el diagnóstico completo queda solo en los logs. Todos los textos de la interfaz
-del emisor están en inglés.
+del emisor están en inglés. El medidor de nivel se calcula en el emisor a partir
+del mismo PCM antes de empaquetarlo, así que no añade campos ni cambia el
+protocolo UDP.
 
 En cuanto hay receptor, el panel muestra el tiempo de streaming en `0:00`; al
 empezar a transmitir el contador avanza cada segundo (`m:ss`, o `h:mm:ss` al

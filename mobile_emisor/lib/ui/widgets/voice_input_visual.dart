@@ -1,66 +1,30 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Visual central del panel de streaming: un micrófono rodeado de anillos y
-/// barras de audio que se mueven mientras se transmite.
-class VoiceInputVisual extends StatefulWidget {
+/// barras de nivel que crecen y se encogen con el volumen capturado.
+class VoiceInputVisual extends StatelessWidget {
   const VoiceInputVisual({
     super.key,
     required this.color,
+    required this.level,
     this.isActive = false,
   });
 
-  /// Color del micrófono, los anillos y la forma de onda.
+  /// Color del micrófono, los anillos y las barras.
   final Color color;
 
-  /// Anima las barras mientras la app está enviando audio.
+  /// Nivel de volumen (0..1) del audio capturado por el micrófono.
+  ///
+  /// El pintor escucha este [ValueListenable] directamente, así cada cambio de
+  /// nivel repinta solo el visual y no reconstruye la pantalla completa.
+  final ValueListenable<double> level;
+
+  /// Solo mientras se transmite el nivel mueve las barras; en pausa quedan al
+  /// mínimo y quietas.
   final bool isActive;
-
-  @override
-  State<VoiceInputVisual> createState() => _VoiceInputVisualState();
-}
-
-class _VoiceInputVisualState extends State<VoiceInputVisual>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _wave = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-  bool _reduceMotion = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _syncAnimation();
-  }
-
-  @override
-  void didUpdateWidget(covariant VoiceInputVisual oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.isActive != widget.isActive) {
-      _syncAnimation();
-    }
-  }
-
-  void _syncAnimation() {
-    if (widget.isActive && !_reduceMotion) {
-      if (!_wave.isAnimating) {
-        _wave.repeat();
-      }
-    } else {
-      _wave.stop();
-      _wave.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _wave.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +37,13 @@ class _VoiceInputVisualState extends State<VoiceInputVisual>
           Positioned.fill(
             child: CustomPaint(
               painter: _VoiceInputPainter(
-                progress: _wave,
-                color: widget.color,
-                isActive: widget.isActive,
+                level: level,
+                color: color,
+                isActive: isActive,
               ),
             ),
           ),
-          _MicCore(color: widget.color),
+          _MicCore(color: color),
         ],
       ),
     );
@@ -108,13 +72,7 @@ class _MicCore extends StatelessWidget {
           ),
           border: Border.all(color: color.withValues(alpha: 0.55)),
         ),
-        child: Center(
-          child: Icon(
-            Icons.mic,
-            size: 34,
-            color: color,
-          ),
-        ),
+        child: Center(child: Icon(Icons.mic, size: 34, color: color)),
       ),
     );
   }
@@ -122,25 +80,23 @@ class _MicCore extends StatelessWidget {
 
 class _VoiceInputPainter extends CustomPainter {
   _VoiceInputPainter({
-    required this.progress,
+    required this.level,
     required this.color,
     required this.isActive,
-  }) : super(repaint: progress);
+  }) : super(repaint: level);
 
-  final Animation<double> progress;
+  final ValueListenable<double> level;
   final Color color;
   final bool isActive;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final height = size.height;
-    final radius = height * 0.24;
-    final phase = progress.value;
+    final radius = size.height * 0.24;
+    final amplitude = isActive ? level.value.clamp(0.0, 1.0) : 0.0;
 
     _paintRings(canvas, center, radius);
-    _paintPulse(canvas, center, radius, phase);
-    _paintWaveform(canvas, size, center, radius, phase);
+    _paintLevelBars(canvas, center, radius, amplitude);
     _paintTopDot(canvas, center, radius);
   }
 
@@ -180,29 +136,14 @@ class _VoiceInputPainter extends CustomPainter {
     }
   }
 
-  /// Onda expansiva que recorre el anillo exterior mientras hay audio.
-  void _paintPulse(
+  /// Barras simétricas a ambos lados del micrófono. La altura de cada barra
+  /// depende del nivel de volumen: quietas al mínimo sin señal y más altas a
+  /// medida que sube el nivel.
+  void _paintLevelBars(
     Canvas canvas,
     Offset center,
     double radius,
-    double phase,
-  ) {
-    if (!isActive) {
-      return;
-    }
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = color.withValues(alpha: (1 - phase) * 0.20);
-    canvas.drawCircle(center, radius * (1.5 + 0.55 * phase), paint);
-  }
-
-  void _paintWaveform(
-    Canvas canvas,
-    Size size,
-    Offset center,
-    double radius,
-    double phase,
+    double amplitude,
   ) {
     const count = 7;
     const barWidth = 4.0;
@@ -214,17 +155,19 @@ class _VoiceInputPainter extends CustomPainter {
       return;
     }
     final gap = ((available - count * barWidth) / (count - 1)).clamp(2.0, 6.0);
+    final growth = 0.22 + 1.07 * amplitude;
 
     for (final direction in const [-1.0, 1.0]) {
       for (var i = 0; i < count; i++) {
-        final dx = center.dx +
+        final dx =
+            center.dx +
             direction * (bankStart + i * (barWidth + gap) + barWidth / 2);
-        final wavePhase = phase * math.pi * 2 + i * 0.75;
-        final motion = isActive
-            ? 0.6 + 0.4 * ((math.sin(wavePhase) + 1) / 2)
-            : 0.6;
-        final barHeight = (baseHeights[i] * motion).clamp(4.0, 44.0);
-        final alpha = (0.72 - i * 0.07).clamp(0.22, 0.72);
+        final barHeight = (baseHeights[i] * growth).clamp(4.0, 44.0).toDouble();
+        final alpha =
+            (isActive
+                    ? (0.72 - i * 0.07).clamp(0.22, 0.72)
+                    : (0.40 - i * 0.05).clamp(0.12, 0.40))
+                .toDouble();
         final paint = Paint()
           ..color = color.withValues(alpha: alpha)
           ..style = PaintingStyle.fill;
@@ -251,5 +194,7 @@ class _VoiceInputPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_VoiceInputPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.isActive != isActive;
+      oldDelegate.color != color ||
+      oldDelegate.isActive != isActive ||
+      oldDelegate.level != level;
 }

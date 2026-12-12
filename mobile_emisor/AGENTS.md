@@ -11,9 +11,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `main.dart` | Arranque de `EmisorApp` y tema. Sin lógica de audio. |
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
+| `audio/audio_level.dart` | `AudioLevelMeter` y `pcm16Level`/`pcm16Rms`: nivel de volumen (RMS en dBFS) suavizado a partir del PCM para el medidor de la UI. |
 | `audio/link_metrics.dart` | `AudioLinkMetrics` y `LinkMetricsTracker`: latencia, pérdida y calidad del enlace a partir del latido. |
 | `audio/audio_error.dart` | `AudioSenderErrorKind` y `AudioSenderException`: categorías internas de error (permiso, micrófono, red, captura) con el detalle técnico solo para diagnóstico. |
-| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas). |
+| `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas + nivel de audio). |
 | `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin, arranca/actualiza/detiene la notificación y expone las pulsaciones del botón **Stop**. |
 | `background/streaming_task_handler.dart` | `TaskHandler` del servicio y punto de entrada del isolate de la notificación; reenvía **Stop** al isolate principal. |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
@@ -21,7 +22,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos estáticos y barras de nivel que siguen el volumen), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -38,8 +39,11 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    que inicie el servicio en primer plano con tipo `microphone` y una
    notificación permanente (*Microphone active*). Si Android deniega las
    notificaciones se avisa por `messages`, pero la transmisión continúa.
-5. Cada trozo del stream entra en `PcmPacketizer` y cada paquete completo se
-   envía al receptor. Los bytes sobrantes quedan para el siguiente trozo.
+5. Cada trozo del stream calcula su nivel de volumen (`AudioLevelMeter`, RMS a
+   dBFS y suavizado) y lo publica en `AudioUdpSender.audioLevel`; después entra
+   en `PcmPacketizer` y cada paquete completo se envía al receptor. Los bytes
+   sobrantes quedan para el siguiente trozo. El protocolo UDP no cambia: el
+   nivel solo alimenta la UI.
 6. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
    socket y escucha `CSPKPONG`. Si pasan 3 s sin respuesta (o falla el envío),
    `AudioUdpSender` emite `connectionLost` una sola vez. Cada ping/pong también
@@ -114,9 +118,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   aunque `state` sea `searching`. Cuando hay receptor
   (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, un
   único cuadro **VOICE INPUT** con la píldora de estado (*Standby*,
-  *Streaming* o *Reconnecting*), `VoiceInputVisual` (micrófono con anillos y
-  barras que se animan al transmitir), el tiempo de streaming y la calidad del
-  enlace. Ambos paneles usan `PanelFrame`, que fija una altura común
+  *Streaming* o *Reconnecting*), `VoiceInputVisual` (micrófono con anillos
+  estáticos y barras cuyo alto sigue el nivel real del micrófono), el tiempo de
+  streaming y la calidad del enlace. Ambos paneles usan `PanelFrame`, que fija una altura común
   (`PanelFrame.height`) para que la tarjeta no cambie de tamaño al pasar de
   desconectado a conectado; el cuerpo flexible (radar o visual de voz) absorbe
   la diferencia de contenido. El visual de voz respeta `disableAnimations`; la
@@ -144,6 +148,14 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   Poor). Si cambias el cálculo, actualiza `test/link_metrics_test.dart`; no
   añadas números de secuencia al audio sin cambiar ambos protocolos y el
   receptor.
+- **Medidor de nivel:** `AudioUdpSender` calcula el nivel con `AudioLevelMeter`
+  sobre cada trozo PCM antes de empaquetarlo y lo publica en `audioLevel`;
+  `EmisorController` lo reexpone como `ValueListenable` y `VoiceInputVisual`
+  escucha ese listenable directamente (`CustomPainter` con `repaint`), así el
+  audio no reconstruye la pantalla completa. La escala es el RMS en dBFS
+  (0 a -60 dB) con subida rápida y bajada lenta. En Standby y Reconnecting las
+  barras quedan al mínimo y sin animación: no hay animación en bucle. El
+  protocolo y el tamaño de los paquetes no cambian.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
@@ -153,13 +165,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 ## Pruebas y verificación
 
-Se prueban el empaquetador, las métricas del enlace, el formateo del tiempo de
-streaming y el mapeo de errores a mensajes seguros; no hay tests de socket ni
-de UI:
+Se prueban el empaquetador, el nivel de audio, las métricas del enlace, el
+formateo del tiempo de streaming y el mapeo de errores a mensajes seguros; no
+hay tests de socket ni de UI:
 
 ```bash
 cd mobile_emisor
-flutter test          # pcm_packetizer, link_metrics, streaming_time y emisor_error
+flutter test          # pcm_packetizer, audio_level, link_metrics, streaming_time y emisor_error
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 

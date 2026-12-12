@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:record/record.dart';
 
 import 'audio_error.dart';
+import 'audio_level.dart';
 import 'audio_protocol.dart';
 import 'link_metrics.dart';
 import 'pcm_packetizer.dart';
@@ -93,6 +94,9 @@ class AudioUdpSender {
       StreamController<void>.broadcast();
   final StreamController<AudioLinkMetrics> _linkMetrics =
       StreamController<AudioLinkMetrics>.broadcast();
+  final StreamController<double> _audioLevel =
+      StreamController<double>.broadcast();
+  final AudioLevelMeter _levelMeter = AudioLevelMeter();
   final Stopwatch _sinceLastPong = Stopwatch();
   final Stopwatch _metricsClock = Stopwatch();
   final LinkMetricsTracker _metricsTracker = LinkMetricsTracker();
@@ -120,6 +124,10 @@ class AudioUdpSender {
   /// Métricas del enlace calculadas con el latido. Se emiten al enviar cada
   /// ping y al recibir cada pong; al arrancar se publica el estado vacío.
   Stream<AudioLinkMetrics> get linkMetrics => _linkMetrics.stream;
+
+  /// Nivel de volumen (0..1) del audio capturado, ya suavizado para pintarlo.
+  /// Se calcula antes de enviar cada trozo por UDP.
+  Stream<double> get audioLevel => _audioLevel.stream;
 
   /// Pide permiso, abre el socket UDP y empieza a enviar audio del micrófono.
   Future<void> start({
@@ -181,7 +189,9 @@ class AudioUdpSender {
       _metricsClock
         ..reset()
         ..start();
+      _levelMeter.reset();
       _linkMetrics.add(AudioLinkMetrics.empty);
+      _audioLevel.add(0);
       _socketSubscription = socket.listen(
         _onSocketEvent,
         onError: (Object _) => _notifyConnectionLost(),
@@ -248,6 +258,10 @@ class AudioUdpSender {
         ..reset();
       _metricsTracker.reset();
       _connectionLostNotified = false;
+      _levelMeter.reset();
+      if (!_audioLevel.isClosed) {
+        _audioLevel.add(0);
+      }
     }
   }
 
@@ -262,6 +276,7 @@ class AudioUdpSender {
     await _errors.close();
     await _connectionLost.close();
     await _linkMetrics.close();
+    await _audioLevel.close();
   }
 
   void _sendAudio(Uint8List chunk) {
@@ -275,6 +290,12 @@ class AudioUdpSender {
         packetizer == null ||
         _connectionLostNotified) {
       return;
+    }
+
+    // El nivel se calcula sobre el mismo PCM que se envía, antes de
+    // empaquetarlo; así la pantalla refleja lo que el receptor va a recibir.
+    if (!_audioLevel.isClosed) {
+      _audioLevel.add(_levelMeter.addPcm16(chunk));
     }
 
     for (final packet in packetizer.add(chunk)) {

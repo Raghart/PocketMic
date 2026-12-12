@@ -24,6 +24,7 @@ class EmisorController extends ChangeNotifier {
       (_) => _onConnectionLost(),
     );
     _linkMetricsSubscription = _sender.linkMetrics.listen(_onLinkMetrics);
+    _audioLevelSubscription = _sender.audioLevel.listen(_onAudioLevel);
     _stopRequestsSubscription = _foregroundTask.stopRequests.listen(
       (_) => unawaited(closeConnection()),
     );
@@ -36,9 +37,11 @@ class EmisorController extends ChangeNotifier {
   StreamSubscription<AudioSenderException>? _errorsSubscription;
   StreamSubscription<void>? _connectionLostSubscription;
   StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
+  StreamSubscription<double>? _audioLevelSubscription;
   StreamSubscription<void>? _stopRequestsSubscription;
   Timer? _streamingTicker;
   final Stopwatch _streamingStopwatch = Stopwatch();
+  final ValueNotifier<double> _audioLevel = ValueNotifier<double>(0);
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
@@ -60,6 +63,12 @@ class EmisorController extends ChangeNotifier {
   /// Métricas del enlace más recientes; la pantalla solo las muestra durante
   /// `streaming`.
   AudioLinkMetrics get linkMetrics => _linkMetrics;
+
+  /// Nivel de volumen (0..1) del micrófono para el medidor del panel.
+  ///
+  /// Se actualiza a la frecuencia de los trozos de audio y solo repinta el
+  /// visual, sin reconstruir toda la pantalla.
+  ValueListenable<double> get audioLevel => _audioLevel;
 
   /// Tiempo acumulado en streaming. Se pausa durante `reconnecting` y vuelve
   /// a cero al terminar la sesión (Stop, Close connection o error).
@@ -125,6 +134,7 @@ class EmisorController extends ChangeNotifier {
           return;
         }
         _resetStreamingClock();
+        _resetAudioLevel();
         _state = EmisorState.connected;
         _statusMessage = 'Connected to ${receiver.label}';
       } else {
@@ -184,6 +194,7 @@ class EmisorController extends ChangeNotifier {
 
     _isBusy = false;
     _resetStreamingClock();
+    _resetAudioLevel();
     _state = EmisorState.disconnected;
     _receiver = null;
     _errorTitle = null;
@@ -207,6 +218,13 @@ class EmisorController extends ChangeNotifier {
     }
     _linkMetrics = metrics;
     _notify();
+  }
+
+  void _onAudioLevel(double level) {
+    if (_disposed) {
+      return;
+    }
+    _audioLevel.value = level;
   }
 
   void _onConnectionLost() {
@@ -322,6 +340,10 @@ class EmisorController extends ChangeNotifier {
     _streamingStopwatch.reset();
   }
 
+  void _resetAudioLevel() {
+    _audioLevel.value = 0;
+  }
+
   void _setError(EmisorError error, {Object? cause}) {
     if (_disposed) {
       return;
@@ -334,6 +356,7 @@ class EmisorController extends ChangeNotifier {
 
     _cancelRecovery();
     _resetStreamingClock();
+    _resetAudioLevel();
     _state = EmisorState.error;
     _receiver = null;
     _errorTitle = error.title;
@@ -360,7 +383,9 @@ class EmisorController extends ChangeNotifier {
     _errorsSubscription?.cancel();
     _connectionLostSubscription?.cancel();
     _linkMetricsSubscription?.cancel();
+    _audioLevelSubscription?.cancel();
     _stopRequestsSubscription?.cancel();
+    _audioLevel.dispose();
     _messages.close();
     _sender.dispose();
     unawaited(_foregroundTask.dispose());

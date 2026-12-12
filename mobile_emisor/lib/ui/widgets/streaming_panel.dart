@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/link_metrics.dart';
@@ -16,9 +17,13 @@ class StreamingPanel extends StatelessWidget {
     required this.state,
     required this.elapsed,
     required this.linkMetrics,
+    required this.audioLevel,
   });
 
   final EmisorState state;
+
+  /// Nivel de volumen del micrófono (0..1) para las barras del visual.
+  final ValueListenable<double> audioLevel;
 
   /// Tiempo acumulado de streaming; se congela al reconectar.
   final Duration elapsed;
@@ -66,7 +71,11 @@ class StreamingPanel extends StatelessWidget {
         ],
       ),
       body: Center(
-        child: VoiceInputVisual(color: visualColor, isActive: isActive),
+        child: VoiceInputVisual(
+          color: visualColor,
+          isActive: isActive,
+          level: audioLevel,
+        ),
       ),
       footer: Column(
         mainAxisSize: MainAxisSize.min,
@@ -134,9 +143,7 @@ class _LinkMetricsRow extends StatelessWidget {
           Expanded(
             child: _MetricColumn(
               label: 'LOSS',
-              value: loss == null
-                  ? '—'
-                  : '${loss.toStringAsFixed(1)}%',
+              value: loss == null ? '—' : '${loss.toStringAsFixed(1)}%',
             ),
           ),
           const _MetricDivider(),
@@ -199,10 +206,6 @@ class _MetricDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 24,
-      color: EmisorColors.border,
-    );
+    return Container(width: 1, height: 24, color: EmisorColors.border);
   }
 }

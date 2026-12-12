@@ -80,6 +80,7 @@ class _EmisorPageState extends State<EmisorPage> {
                                 state: _controller.state,
                                 elapsed: _controller.streamingElapsed,
                                 linkMetrics: _controller.linkMetrics,
+                                audioLevel: _controller.audioLevel,
                               )
                             : DiscoveryPanel(
                                 key: const ValueKey('discovery-panel'),
