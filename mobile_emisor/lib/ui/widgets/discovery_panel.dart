@@ -88,6 +88,7 @@ class DiscoveryPanel extends StatelessWidget {
                         color: radarColor,
                         icon: icon,
                         highlighted: searching,
+                        animating: searching,
                       ),
                     ),
                   ),

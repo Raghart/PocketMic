@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingPanel` (panel único **VOICE INPUT** con estado, visual y tiempo), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off*). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `DiscoveryPanel` (tarjeta con radar estático que solo se anima al buscar receptor), `ReceiverRadar`, `StreamingPanel` (panel único **VOICE INPUT** con estado, visual y tiempo), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off*). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -109,7 +109,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
   `connected` / `streaming` / `reconnecting` / `error`. Mientras no hay receptor
   (`disconnected`, `searching` y `error`) se muestra `DiscoveryPanel`, la
-  tarjeta con el radar animado del diseño de Figma. Cuando hay receptor
+  tarjeta con el radar del diseño de Figma. El radar queda estático en reposo y
+  solo anima su barrido y ondas mientras `state` es `searching`, es decir, desde
+  que se pulsa **Find receivers** hasta que se encuentra el receptor o termina
+  la búsqueda. Cuando hay receptor
   (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, un
   único cuadro **VOICE INPUT** con la píldora de estado (*Standby*,
   *Streaming* o *Reconnecting*), `VoiceInputVisual` (micrófono con anillos y

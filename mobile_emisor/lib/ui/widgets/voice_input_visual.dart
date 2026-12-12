@@ -107,25 +107,12 @@ class _MicCore extends StatelessWidget {
             ],
           ),
           border: Border.all(color: color.withValues(alpha: 0.55)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.22),
-              blurRadius: 30,
-              spreadRadius: 4,
-            ),
-          ],
         ),
         child: Center(
           child: Icon(
             Icons.mic,
             size: 34,
             color: color,
-            shadows: [
-              Shadow(
-                color: color.withValues(alpha: 0.7),
-                blurRadius: 16,
-              ),
-            ],
           ),
         ),
       ),
@@ -151,25 +138,10 @@ class _VoiceInputPainter extends CustomPainter {
     final radius = height * 0.24;
     final phase = progress.value;
 
-    _paintGlow(canvas, size, center, radius);
     _paintRings(canvas, center, radius);
     _paintPulse(canvas, center, radius, phase);
     _paintWaveform(canvas, size, center, radius, phase);
     _paintTopDot(canvas, center, radius);
-  }
-
-  void _paintGlow(Canvas canvas, Size size, Offset center, double radius) {
-    final rect = Rect.fromCircle(center: center, radius: radius * 2.4);
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          color.withValues(alpha: 0.10),
-          color.withValues(alpha: 0.02),
-          color.withValues(alpha: 0),
-        ],
-        stops: const [0, 0.55, 1],
-      ).createShader(rect);
-    canvas.drawOval(rect, paint);
   }
 
   void _paintRings(Canvas canvas, Offset center, double radius) {

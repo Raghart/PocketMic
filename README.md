@@ -70,17 +70,18 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    detiene la transmisión sin abrir la app. Durante una reconexión el texto
    cambia a *Connection lost. Reconnecting…*.
 
-Mientras no hay receptor, la pantalla muestra una tarjeta central con un radar
-animado: etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not
-connected* o *Searching*), el gráfico con anillos y barrido y el título **Find a
-receiver** con su detalle. Durante la búsqueda el radar acelera con ondas
-expansivas; si falla, la tarjeta muestra el título y el mensaje seguros del
-error. En cuanto hay receptor, la pantalla cambia a un único panel **VOICE
-INPUT** con una píldora de estado (*Standby*, *Streaming* o *Reconnecting*), un
-micrófono con anillos y barras de audio que se animan al transmitir, y el
-tiempo de streaming. Los mensajes de error son genéricos, accionables y no
-exponen detalles técnicos; el diagnóstico completo queda solo en los logs.
-Todos los textos de la interfaz del emisor están en inglés.
+Mientras no hay receptor, la pantalla muestra una tarjeta central con un radar:
+etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not connected* o
+*Searching*), el gráfico con anillos y el título **Find a receiver** con su
+detalle. En reposo el radar queda estático; al pulsar **Find receivers** se
+activa el barrido con ondas expansivas y se mantiene animado hasta encontrar un
+receptor o terminar la búsqueda. Si falla, la tarjeta muestra el título y el
+mensaje seguros del error. En cuanto hay receptor, la pantalla cambia a un único
+panel **VOICE INPUT** con una píldora de estado (*Standby*, *Streaming* o
+*Reconnecting*), un micrófono con anillos y barras de audio que se animan al
+transmitir, y el tiempo de streaming. Los mensajes de error son genéricos,
+accionables y no exponen detalles técnicos; el diagnóstico completo queda solo
+en los logs. Todos los textos de la interfaz del emisor están en inglés.
 
 En cuanto hay receptor, el panel muestra el tiempo de streaming en `0:00`; al
 empezar a transmitir el contador avanza cada segundo (`m:ss`, o `h:mm:ss` al
