@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual y tiempo), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -115,9 +115,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, un
   único cuadro **VOICE INPUT** con la píldora de estado (*Standby*,
   *Streaming* o *Reconnecting*), `VoiceInputVisual` (micrófono con anillos y
-  barras que se animan al transmitir) y el tiempo de streaming. El visual de
-  voz respeta `disableAnimations`; la píldora de estado vive en `StatusPill` y
-  la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
+  barras que se animan al transmitir), el tiempo de streaming y la calidad del
+  enlace. Ambos paneles usan `PanelFrame`, que fija una altura común
+  (`PanelFrame.height`) para que la tarjeta no cambie de tamaño al pasar de
+  desconectado a conectado; el cuerpo flexible (radar o visual de voz) absorbe
+  la diferencia de contenido. El visual de voz respeta `disableAnimations`; la
+  píldora de estado vive en `StatusPill` y la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
   `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
   desconectado a conectado no sea brusco. `isBusy` deshabilita botones durante
   operaciones asíncronas. Al pasar a `error` se olvida el receptor y el botón
@@ -131,8 +134,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   recuperar el receptor sin perder lo acumulado. Stop, Close connection, error y
   `dispose()` lo reinician a cero. El formateo vive en `ui/streaming_time.dart`.
 - **Métricas del enlace:** el cálculo sigue activo en `LinkMetricsTracker` y
-  `EmisorController` expone `linkMetrics`, pero el panel unificado del diseño
-  de Figma no las muestra por ahora. La latencia es el RTT del latido dividido
+  `EmisorController` expone `linkMetrics`; `StreamingPanel` las muestra en una
+  fila compacta (latencia, pérdida y calidad) solo durante `streaming`; en
+  `Standby` y `Reconnecting` muestra guiones para no enseñar datos obsoletos.
+  La latencia es el RTT del latido dividido
   entre 2 (un sentido) y la pérdida es el porcentaje de pings resueltos sin
   `CSPKPONG`, no de paquetes de audio. Los umbrales de `LinkQuality` viven en
   `LinkMetricsTracker` (Good ≤ 60 ms y < 2 %; Fair ≤ 150 ms y < 10 %; el resto,
@@ -158,11 +163,21 @@ flutter test          # pcm_packetizer, link_metrics, streaming_time y emisor_er
 flutter analyze       # lints de flutter_lints (excluye build/ y android/)
 ```
 
+**Entorno de desarrollo:** Flutter está instalado en **Windows**, no dentro de
+WSL. Desde una terminal WSL, los scripts `flutter` no se ejecutan directamente
+(fallan por los finales de línea `CRLF`); invoca el `.bat` de Windows a través de
+`cmd.exe`, ajustando la ruta a la instalación real:
+
+```bash
+cmd.exe /c "C:\\Users\\Rafae\\flutter\\bin\\flutter.bat analyze"
+cmd.exe /c "C:\\Users\\Rafae\\flutter\\bin\\flutter.bat test"
+```
+
 El diseño de Figma es una guía, no un contrato pixel-perfect: no agregues tests
 de golden/imágenes ni comparaciones automáticas para igualarlo. Si hace falta un
 ajuste visual, se cambia el widget directamente.
 
-Para correr la app:
+Para correr la app (desde Windows o con el mismo patrón de `cmd.exe`):
 
 ```bash
 flutter run

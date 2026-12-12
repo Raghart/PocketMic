@@ -79,10 +79,12 @@ resolverse al instante, no hay barrido ni ondas que animar. Si falla, la tarjeta
 muestra el título y el mensaje seguros del error. En cuanto hay receptor, la
 tarjeta se funde con un único panel **VOICE INPUT** con una píldora de estado
 (*Standby*, *Streaming* o *Reconnecting*), un micrófono con anillos y barras de
-audio que se animan al
-transmitir, y el tiempo de streaming. Los mensajes de error son genéricos,
-accionables y no exponen detalles técnicos; el diagnóstico completo queda solo
-en los logs. Todos los textos de la interfaz del emisor están en inglés.
+audio que se animan al transmitir, el tiempo de streaming y la calidad del
+enlace. Ambas tarjetas comparten la misma altura para que el diseño no salte
+entre estados; el radar se encoge si un mensaje de error necesita más espacio.
+Los mensajes de error son genéricos, accionables y no exponen detalles técnicos;
+el diagnóstico completo queda solo en los logs. Todos los textos de la interfaz
+del emisor están en inglés.
 
 En cuanto hay receptor, el panel muestra el tiempo de streaming en `0:00`; al
 empezar a transmitir el contador avanza cada segundo (`m:ss`, o `h:mm:ss` al
@@ -90,10 +92,10 @@ pasar de una hora). Si se pierde la conexión, el tiempo se pausa durante
 *Reconnecting* y se reanuda desde el mismo valor al recuperar el receptor. Al
 detener la transmisión vuelve a `0:00`.
 
-Las métricas del enlace (latencia, porcentaje de pérdida y calidad) se siguen
-calculando con el ida y vuelta del latido `CSPKPING`/`CSPKPONG`, pero el panel
-de Figma no las muestra por ahora; se conservan en el controlador para
-reincorporarlas en una próxima iteración de diseño. La latencia es una
+Las métricas del enlace (latencia, porcentaje de pérdida y calidad) se calculan
+con el ida y vuelta del latido `CSPKPING`/`CSPKPONG` y se muestran en una fila
+compacta dentro del panel mientras se transmite; en *Standby* y *Reconnecting*
+aparecen como guiones para no enseñar datos obsoletos. La latencia es una
 estimación de un sentido (RTT/2) y la pérdida es el porcentaje de pings sin
 respuesta, no de paquetes de audio (el audio no lleva número de secuencia).
 

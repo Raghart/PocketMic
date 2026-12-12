@@ -57,40 +57,36 @@ class _EmisorPageState extends State<EmisorPage> {
                   child: Center(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
-                      child: AnimatedSize(
+                      child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 380),
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.center,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 380),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (child, animation) {
-                            final offset = Tween<Offset>(
-                              begin: const Offset(0, 0.03),
-                              end: Offset.zero,
-                            ).animate(animation);
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: offset,
-                                child: child,
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          final offset = Tween<Offset>(
+                            begin: const Offset(0, 0.03),
+                            end: Offset.zero,
+                          ).animate(animation);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: offset,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _controller.hasReceiver
+                            ? StreamingPanel(
+                                key: const ValueKey('streaming-panel'),
+                                state: _controller.state,
+                                elapsed: _controller.streamingElapsed,
+                                linkMetrics: _controller.linkMetrics,
+                              )
+                            : DiscoveryPanel(
+                                key: const ValueKey('discovery-panel'),
+                                state: _controller.state,
+                                message: _controller.statusMessage,
+                                errorTitle: _controller.errorTitle,
                               ),
-                            );
-                          },
-                          child: _controller.hasReceiver
-                              ? StreamingPanel(
-                                  key: const ValueKey('streaming-panel'),
-                                  state: _controller.state,
-                                  elapsed: _controller.streamingElapsed,
-                                )
-                              : DiscoveryPanel(
-                                  key: const ValueKey('discovery-panel'),
-                                  state: _controller.state,
-                                  message: _controller.statusMessage,
-                                  errorTitle: _controller.errorTitle,
-                                ),
-                        ),
                       ),
                     ),
                   ),
