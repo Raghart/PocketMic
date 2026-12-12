@@ -15,8 +15,8 @@
    - Things to rework:
      - Initial Wifi photo at the desconection state.
      - Find a receiver button feels kinda redundant. Needs a rework.
-     - Wifi badge should be a different color to have a more diverse color palette.
-     - The streaming voice animation should be responding when detecting talk through the APP instead of just a constant boring animation.
+     - ~~Wifi badge should be a different color to have a more diverse color palette~~.
+     - ~~The streaming voice animation should be responding when detecting talk through the APP instead of just a constant boring animation~~.
      - El color de la linea de Quality en la pantalla de conexion deberia ser blanca pero esta en un tono como gris apagado.
      - El icono de desconexion tiene un icono plano y poco entendible, necesita otro icono.
      - The APP could use some different colors to bring more diversity. 
