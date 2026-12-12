@@ -162,12 +162,41 @@ en VB-CABLE. También conserva la síntesis de voz con SAPI para pruebas.
 
 La lógica está separada en módulos:
 
-- `receptor.py`: flujo principal y argumentos de línea de comandos.
+- `receptor.py`: flujo principal de desarrollo y argumentos de línea de comandos.
+- `production.py`: punto de entrada ligero y silencioso para el `.exe` oficial.
 - `protocol.py`: formato de audio y paquetes de sondeo compartidos con el emisor.
 - `audio/vb_cable.py`: búsqueda, elección y validación de la salida de VB-CABLE.
 - `audio/playback.py`: reproducción puntual (síntesis) y flujo continuo (UDP).
 - `audio/tts.py`: síntesis de voz con SAPI.
 - `net/udp_receiver.py`: socket UDP, respuesta al sondeo y paso del PCM al reproductor.
+
+### Versión de producción (`.exe`)
+
+`production.py` es la versión pensada para distribuirse como ejecutable. No
+acepta argumentos ni escribe en consola: escucha en el puerto `5005`, reproduce
+en VB-CABLE y, si no puede arrancar, muestra un cuadro de diálogo nativo de
+Windows con el error. `receptor.py` se mantiene como versión de desarrollo,
+con sus mensajes y opciones, para seguir probando con el emisor.
+
+También se puede probar sin empaquetar (no imprime nada en consola):
+
+```bash
+py.exe -3.12 receptor/production.py
+```
+
+El `.exe` todavía no se genera en el repositorio; el empaquetado se prepara con
+PyInstaller. En Windows:
+
+```powershell
+py -3.12 -m pip install pyinstaller
+cd receptor
+.\build_exe.ps1
+```
+
+El resultado queda en `receptor/dist/CellphoneSpeakerReceptor.exe`. El spec
+incluye `sounddevice` y su DLL de PortAudio (`_sounddevice_data`), y genera un
+único archivo sin ventana de consola. Los directorios `build/` y `dist/` están
+ignorados por git.
 
 ### Tests
 

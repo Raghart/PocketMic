@@ -21,7 +21,7 @@ asumir arquitectura, protocolo o requisitos.
 | [`mobile_emisor/lib/audio/`](mobile_emisor/lib/audio/) | Protocolo, empaquetado y envío UDP. |
 | [`mobile_emisor/lib/background/`](mobile_emisor/lib/background/) | Servicio en primer plano y notificación mientras se transmite. |
 | [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/) | Pantalla de conexión y grabación. |
-| [`receptor/`](receptor/) | App de consola en Python 3.12 para Windows. Recibe y reproduce en VB-CABLE. |
+| [`receptor/`](receptor/) | App en Python 3.12 para Windows (consola en desarrollo, `.exe` en producción). Recibe y reproduce en VB-CABLE. |
 | [`receptor/audio/`](receptor/audio/) | VB-CABLE, reproducción y TTS. |
 | [`receptor/net/`](receptor/net/) | Socket UDP y respuesta al sondeo. |
 | [`receptor/tests/`](receptor/tests/) | Tests locales con `sounddevice` simulado. |
