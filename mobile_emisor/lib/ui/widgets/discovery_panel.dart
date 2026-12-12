@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 import 'receiver_radar.dart';
+import 'status_pill.dart';
 
 /// Panel central que se muestra mientras no hay un receptor conectado.
 class DiscoveryPanel extends StatelessWidget {
@@ -70,7 +71,7 @@ class DiscoveryPanel extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    _StatusPill(
+                    StatusPill(
                       label: badge,
                       color: badgeColor,
                       animate: searching,
@@ -137,64 +138,5 @@ class DiscoveryPanel extends StatelessWidget {
           duration: const Duration(milliseconds: 450),
           curve: Curves.easeOutCubic,
         );
-  }
-}
-
-/// Píldora con el estado de la red local.
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
-    required this.label,
-    required this.color,
-    required this.animate,
-  });
-
-  final String label;
-  final Color color;
-  final bool animate;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dot = Container(
-      width: 6,
-      height: 6,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: EmisorColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: EmisorColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (animate)
-            dot
-                .animate(
-                  onPlay: (controller) => controller.repeat(reverse: true),
-                )
-                .scale(
-                  begin: const Offset(0.75, 0.75),
-                  end: const Offset(1.2, 1.2),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeInOut,
-                )
-          else
-            dot,
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: EmisorColors.textSecondary,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

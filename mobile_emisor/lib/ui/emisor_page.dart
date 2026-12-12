@@ -3,13 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'emisor_controller.dart';
-import 'emisor_state.dart';
 import 'widgets/connection_action.dart';
 import 'widgets/discovery_panel.dart';
 import 'widgets/emisor_app_bar.dart';
-import 'widgets/live_metrics_section.dart';
-import 'widgets/status_card.dart';
-import 'widgets/streaming_timer_card.dart';
+import 'widgets/streaming_panel.dart';
 
 /// Pantalla principal del emisor.
 class EmisorPage extends StatefulWidget {
@@ -68,10 +65,9 @@ class _EmisorPageState extends State<EmisorPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_controller.hasReceiver)
-                            StatusCard(
+                            StreamingPanel(
                               state: _controller.state,
-                              message: _controller.statusMessage,
-                              errorTitle: _controller.errorTitle,
+                              elapsed: _controller.streamingElapsed,
                             )
                           else
                             DiscoveryPanel(
@@ -79,18 +75,6 @@ class _EmisorPageState extends State<EmisorPage> {
                               message: _controller.statusMessage,
                               errorTitle: _controller.errorTitle,
                             ),
-                          if (_controller.hasReceiver) ...[
-                            const SizedBox(height: 16),
-                            StreamingTimerCard(
-                              elapsed: _controller.streamingElapsed,
-                            ),
-                          ],
-                          if (_controller.state == EmisorState.streaming) ...[
-                            const SizedBox(height: 16),
-                            LiveMetricsSection(
-                              metrics: _controller.linkMetrics,
-                            ),
-                          ],
                         ],
                       ),
                     ),

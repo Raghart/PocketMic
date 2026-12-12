@@ -75,27 +75,25 @@ animado: etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not
 connected* o *Searching*), el gráfico con anillos y barrido y el título **Find a
 receiver** con su detalle. Durante la búsqueda el radar acelera con ondas
 expansivas; si falla, la tarjeta muestra el título y el mensaje seguros del
-error. En cuanto hay receptor, la tarjeta pasa a ser el resumen de estado con
-icono, color y título: *Connected* (receptor encontrado, sin transmitir),
-*Streaming* (enviando audio por UDP), *Reconnecting* (conexión perdida,
-reintentando) y *Error* (fallo de micrófono, permiso o red, con opción de
-reintentar). Los mensajes de error son genéricos, accionables y no exponen
-detalles técnicos; el diagnóstico completo queda solo en los logs. Todos los
-textos de la interfaz del emisor están en inglés.
+error. En cuanto hay receptor, la pantalla cambia a un único panel **VOICE
+INPUT** con una píldora de estado (*Standby*, *Streaming* o *Reconnecting*), un
+micrófono con anillos y barras de audio que se animan al transmitir, y el
+tiempo de streaming. Los mensajes de error son genéricos, accionables y no
+exponen detalles técnicos; el diagnóstico completo queda solo en los logs.
+Todos los textos de la interfaz del emisor están en inglés.
 
-En cuanto hay receptor (*Connected*), la pantalla muestra **STREAMING TIME** en
-`0:00`; al empezar a transmitir el contador avanza cada segundo (`m:ss`, o
-`h:mm:ss` al pasar de una hora). Si se pierde la conexión, el tiempo se pausa
-durante *Reconnecting* y se reanuda desde el mismo valor al recuperar el
-receptor. Al detener la transmisión vuelve a `0:00`.
+En cuanto hay receptor, el panel muestra el tiempo de streaming en `0:00`; al
+empezar a transmitir el contador avanza cada segundo (`m:ss`, o `h:mm:ss` al
+pasar de una hora). Si se pierde la conexión, el tiempo se pausa durante
+*Reconnecting* y se reanuda desde el mismo valor al recuperar el receptor. Al
+detener la transmisión vuelve a `0:00`.
 
-Mientras transmite, la pantalla añade una sección **LIVE METRICS** con la
-latencia, el porcentaje de paquetes perdidos y la calidad del enlace (*Good*,
-*Fair* o *Poor*). Se calcula con el ida y vuelta del latido
-`CSPKPING`/`CSPKPONG`: la latencia es una estimación de un sentido (RTT/2) y la
-pérdida es el porcentaje de pings sin respuesta, no de paquetes de audio (el
-audio no lleva número de secuencia). La sección solo aparece en *Streaming* y
-desaparece al detener la transmisión.
+Las métricas del enlace (latencia, porcentaje de pérdida y calidad) se siguen
+calculando con el ida y vuelta del latido `CSPKPING`/`CSPKPONG`, pero el panel
+de Figma no las muestra por ahora; se conservan en el controlador para
+reincorporarlas en una próxima iteración de diseño. La latencia es una
+estimación de un sentido (RTT/2) y la pérdida es el porcentaje de pings sin
+respuesta, no de paquetes de audio (el audio no lleva número de secuencia).
 
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
 puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el

@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `StatusCard`, `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingTimerCard`, `LiveMetricsSection` y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off*). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `DiscoveryPanel` (tarjeta con radar animado para estados sin receptor), `ReceiverRadar`, `StreamingPanel` (panel único **VOICE INPUT** con estado, visual y tiempo), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off*). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -109,27 +109,32 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
   `connected` / `streaming` / `reconnecting` / `error`. Mientras no hay receptor
   (`disconnected`, `searching` y `error`) se muestra `DiscoveryPanel`, la
-  tarjeta con el radar animado del diseño de Figma; `StatusCard` es el resumen
-  cuando ya hay receptor (`connected`, `streaming` y `reconnecting`). El radar
-  (`ReceiverRadar`) usa un `AnimationController` continua y respeta
-  `disableAnimations`; `DiscoveryPanel` adapta el color, el icono y los textos
-  al estado. `isBusy` deshabilita botones durante operaciones asíncronas. Al
-  pasar a `error` se olvida el receptor y el botón vuelve a ser **Find
-  receivers** para reintentar. Durante `reconnecting` el botón inferior queda deshabilitado
-  y **Close connection** sigue visible para cancelar la reconexión.
-- **Tiempo de streaming:** `StreamingTimerCard` se muestra cuando hay receptor
+  tarjeta con el radar animado del diseño de Figma. Cuando hay receptor
+  (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, un
+  único cuadro **VOICE INPUT** con la píldora de estado (*Standby*,
+  *Streaming* o *Reconnecting*), `VoiceInputVisual` (micrófono con anillos y
+  barras que se animan al transmitir) y el tiempo de streaming. El radar
+  (`ReceiverRadar`) y el visual de voz respetan `disableAnimations`; la píldora
+  de estado vive en `StatusPill` y la comparten ambos paneles. `isBusy`
+  deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
+  olvida el receptor y el botón vuelve a ser **Find receivers** para
+  reintentar. Durante `reconnecting` el botón inferior queda deshabilitado y
+  **Close connection** sigue visible para cancelar la reconexión.
+- **Tiempo de streaming:** `StreamingPanel` se muestra cuando hay receptor
   (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva
   `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
   0:00 al arrancar el streaming, se pausa en `reconnecting` y se reanuda al
   recuperar el receptor sin perder lo acumulado. Stop, Close connection, error y
   `dispose()` lo reinician a cero. El formateo vive en `ui/streaming_time.dart`.
-- **Métricas del enlace:** `LiveMetricsSection` solo se compone en `streaming`.
-  La latencia es el RTT del latido dividido entre 2 (un sentido) y la pérdida
-  es el porcentaje de pings resueltos sin `CSPKPONG`, no de paquetes de audio.
-  Los umbrales de `LinkQuality` viven en `LinkMetricsTracker` (Good ≤ 60 ms y
-  < 2 %; Fair ≤ 150 ms y < 10 %; el resto, Poor). Si cambias el cálculo,
-  actualiza `test/link_metrics_test.dart`; no añadas números de secuencia al
-  audio sin cambiar ambos protocolos y el receptor.
+- **Métricas del enlace:** el cálculo sigue activo en `LinkMetricsTracker` y
+  `EmisorController` expone `linkMetrics`, pero el panel unificado del diseño
+  de Figma no las muestra por ahora. La latencia es el RTT del latido dividido
+  entre 2 (un sentido) y la pérdida es el porcentaje de pings resueltos sin
+  `CSPKPONG`, no de paquetes de audio. Los umbrales de `LinkQuality` viven en
+  `LinkMetricsTracker` (Good ≤ 60 ms y < 2 %; Fair ≤ 150 ms y < 10 %; el resto,
+  Poor). Si cambias el cálculo, actualiza `test/link_metrics_test.dart`; no
+  añadas números de secuencia al audio sin cambiar ambos protocolos y el
+  receptor.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
