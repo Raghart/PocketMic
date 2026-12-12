@@ -24,7 +24,7 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Vox',
+                    'PocketMic',
                     style: theme.textTheme.headlineLarge?.copyWith(
                       color: EmisorColors.textPrimary,
                       fontSize: 34,

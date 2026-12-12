@@ -46,14 +46,13 @@ class ConnectionAction extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.search),
-                  label: Text(connecting ? 'Searching…' : 'Find receivers'),
+                  label: Text(connecting ? 'Searching…' : 'Find a receiver'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 18),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              const _MicStatusNote(),
             ],
           )
           .animate()
@@ -137,32 +136,6 @@ class _DisconnectButton extends StatelessWidget {
         disabledBackgroundColor: EmisorColors.surface,
         side: const BorderSide(color: EmisorColors.border),
       ),
-    );
-  }
-}
-
-/// Recordatorio de que el micrófono no se está capturando.
-class _MicStatusNote extends StatelessWidget {
-  const _MicStatusNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.mic_off, size: 14, color: EmisorColors.outline),
-        const SizedBox(width: 6),
-        Text(
-          'Mic off · No audio is sent',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: EmisorColors.outline,
-            fontSize: 12,
-          ),
-        ),
-      ],
     );
   }
 }
