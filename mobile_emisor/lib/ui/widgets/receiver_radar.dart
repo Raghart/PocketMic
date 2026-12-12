@@ -4,75 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/emisor_theme.dart';
 
-/// Radar animado del panel de descubrimiento de receptores.
-class ReceiverRadar extends StatefulWidget {
-  const ReceiverRadar({
-    super.key,
-    required this.color,
-    this.icon = Icons.wifi,
-    this.highlighted = false,
-    this.animating = false,
-  });
+/// Radar estático del panel de descubrimiento de receptores.
+class ReceiverRadar extends StatelessWidget {
+  const ReceiverRadar({super.key, required this.color, this.icon = Icons.wifi});
 
-  /// Color del barrido, los anillos y el icono central.
+  /// Color de los anillos y del icono central.
   final Color color;
 
   /// Icono del núcleo.
   final IconData icon;
-
-  /// Intensifica la animación con ondas expansivas (por ejemplo, al buscar).
-  final bool highlighted;
-
-  /// Activa el barrido y las ondas; en reposo el radar queda estático.
-  final bool animating;
-
-  @override
-  State<ReceiverRadar> createState() => _ReceiverRadarState();
-}
-
-class _ReceiverRadarState extends State<ReceiverRadar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _sweep = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-  );
-  bool _reduceMotion = false;
-  bool _running = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _syncAnimation();
-  }
-
-  @override
-  void didUpdateWidget(covariant ReceiverRadar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.animating != widget.animating) {
-      _syncAnimation();
-    }
-  }
-
-  void _syncAnimation() {
-    if (widget.animating && !_reduceMotion) {
-      if (!_running) {
-        _sweep.repeat();
-        _running = true;
-      }
-    } else {
-      _sweep.stop();
-      _sweep.value = 0;
-      _running = false;
-    }
-  }
-
-  @override
-  void dispose() {
-    _sweep.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,14 +22,7 @@ class _ReceiverRadarState extends State<ReceiverRadar>
         alignment: Alignment.center,
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: _RadarPainter(
-                progress: _sweep,
-                color: widget.color,
-                highlighted: widget.highlighted,
-                animating: widget.animating,
-              ),
-            ),
+            child: CustomPaint(painter: _RadarPainter(color: color)),
           ),
           FractionallySizedBox(
             widthFactor: 0.36,
@@ -99,21 +32,18 @@ class _ReceiverRadarState extends State<ReceiverRadar>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    widget.color.withValues(alpha: 0.34),
-                    widget.color.withValues(alpha: 0.12),
+                    color.withValues(alpha: 0.34),
+                    color.withValues(alpha: 0.12),
                   ],
                 ),
-                border: Border.all(color: widget.color.withValues(alpha: 0.45)),
+                border: Border.all(color: color.withValues(alpha: 0.45)),
               ),
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Padding(
                     padding: const EdgeInsets.all(18),
-                    child: Icon(
-                      widget.icon,
-                      color: widget.color,
-                    ),
+                    child: Icon(icon, color: color),
                   ),
                 ),
               ),
@@ -126,17 +56,9 @@ class _ReceiverRadarState extends State<ReceiverRadar>
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({
-    required this.progress,
-    required this.color,
-    required this.highlighted,
-    required this.animating,
-  }) : super(repaint: progress);
+  _RadarPainter({required this.color});
 
-  final Animation<double> progress;
   final Color color;
-  final bool highlighted;
-  final bool animating;
 
   static const _ringFactors = [0.30, 0.50, 0.70, 0.90];
 
@@ -144,14 +66,9 @@ class _RadarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2;
-    final angle = progress.value * math.pi * 2;
 
     _paintGrid(canvas, center, radius);
     _paintRings(canvas, center, radius);
-    if (animating) {
-      _paintSweep(canvas, center, radius, angle);
-      _paintPulses(canvas, center, radius, progress.value);
-    }
   }
 
   void _paintGrid(Canvas canvas, Offset center, double radius) {
@@ -221,76 +138,6 @@ class _RadarPainter extends CustomPainter {
     }
   }
 
-  void _paintSweep(Canvas canvas, Offset center, double radius, double angle) {
-    final sweepRadius = radius * 0.90;
-    const trail = math.pi * 0.55;
-    final wedge = Path()
-      ..moveTo(center.dx, center.dy)
-      ..arcTo(
-        Rect.fromCircle(center: center, radius: sweepRadius),
-        angle - trail,
-        trail,
-        false,
-      )
-      ..close();
-
-    final shader = SweepGradient(
-      startAngle: angle - trail,
-      endAngle: angle,
-      colors: [
-        color.withValues(alpha: 0),
-        color.withValues(alpha: 0.07),
-        color.withValues(alpha: 0.20),
-      ],
-      stops: const [0, 0.65, 1],
-    ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawPath(wedge, Paint()..shader = shader);
-
-    final tip = center + Offset(math.cos(angle), math.sin(angle)) * sweepRadius;
-    canvas
-      ..drawLine(
-        center,
-        tip,
-        Paint()
-          ..color = color.withValues(alpha: 0.55)
-          ..strokeWidth = 1.2,
-      )
-      ..drawCircle(tip, 2, Paint()..color = color);
-  }
-
-  void _paintPulses(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    double progress,
-  ) {
-    if (highlighted) {
-      for (var i = 0; i < 2; i++) {
-        final phase = (progress + i * 0.5) % 1.0;
-        final pulseRadius = radius * (0.30 + 0.62 * phase);
-        final paint = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..color = color.withValues(alpha: (1 - phase) * 0.35);
-        canvas.drawCircle(center, pulseRadius, paint);
-      }
-      return;
-    }
-
-    final breath = (math.sin(progress * math.pi * 2) + 1) / 2;
-    canvas.drawCircle(
-      center,
-      radius * (0.30 + 0.03 * breath),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = color.withValues(alpha: 0.08 + 0.05 * breath),
-    );
-  }
-
   @override
-  bool shouldRepaint(_RadarPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.highlighted != highlighted ||
-      oldDelegate.animating != animating;
+  bool shouldRepaint(_RadarPainter oldDelegate) => oldDelegate.color != color;
 }

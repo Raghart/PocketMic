@@ -61,9 +61,10 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 4. Si el receptor deja de responder al sondeo periódico, el emisor pasa a
    *Reconnecting* y vuelve a buscar al receptor automáticamente. Cuando lo
    encuentra, reanuda el envío sin que el usuario haga nada.
-5. Mientras hay conexión (o se está reconectando), el icono de **Close
-   connection** aparece en la barra superior. Al pulsarlo se cancela la
-   reconexión, se detiene la transmisión y se vuelve al estado inicial.
+5. Mientras hay conexión (o se está reconectando), un pequeño botón de
+   **Close connection** aparece abajo, a la izquierda del botón de grabar. Al
+   pulsarlo se cancela la reconexión, se detiene la transmisión y se vuelve al
+   estado inicial.
 6. Mientras se transmite, un servicio en primer plano mantiene la captura
    activa con la pantalla apagada. La notificación permanente **Microphone
    active** indica que se está recopilando audio y ofrece un botón **Stop** que
@@ -73,12 +74,12 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 Mientras no hay receptor, la pantalla muestra una tarjeta central con un radar:
 etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not connected* o
 *Searching*), el gráfico con anillos y el título **Find a receiver** con su
-detalle. En reposo el radar queda estático; al pulsar **Find receivers** se
-activa el barrido con ondas expansivas y se mantiene animado hasta encontrar un
-receptor o terminar la búsqueda. Si falla, la tarjeta muestra el título y el
-mensaje seguros del error. En cuanto hay receptor, la pantalla cambia a un único
-panel **VOICE INPUT** con una píldora de estado (*Standby*, *Streaming* o
-*Reconnecting*), un micrófono con anillos y barras de audio que se animan al
+detalle. El radar es siempre estático: como el sondeo en la red local suele
+resolverse al instante, no hay barrido ni ondas que animar. Si falla, la tarjeta
+muestra el título y el mensaje seguros del error. En cuanto hay receptor, la
+tarjeta se funde con un único panel **VOICE INPUT** con una píldora de estado
+(*Standby*, *Streaming* o *Reconnecting*), un micrófono con anillos y barras de
+audio que se animan al
 transmitir, y el tiempo de streaming. Los mensajes de error son genéricos,
 accionables y no exponen detalles técnicos; el diagnóstico completo queda solo
 en los logs. Todos los textos de la interfaz del emisor están en inglés.
