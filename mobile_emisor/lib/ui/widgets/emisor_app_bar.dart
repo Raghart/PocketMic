@@ -77,10 +77,10 @@ class _WifiBadge extends StatelessWidget {
     return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: EmisorColors.accent.withValues(alpha: 0.12),
+            color: EmisorColors.accentBlue.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: EmisorColors.accent.withValues(alpha: 0.28),
+              color: EmisorColors.accentBlue.withValues(alpha: 0.28),
             ),
           ),
           child: Row(
@@ -89,13 +89,13 @@ class _WifiBadge extends StatelessWidget {
               Icon(
                 Icons.wifi,
                 size: 14,
-                color: EmisorColors.accent.withValues(alpha: 0.85),
+                color: EmisorColors.accentBlue.withValues(alpha: 0.9),
               ),
               const SizedBox(width: 6),
               Text(
                 'Wi-Fi',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: EmisorColors.accent.withValues(alpha: 0.85),
+                  color: EmisorColors.accentBlue.withValues(alpha: 0.9),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,

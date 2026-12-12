@@ -18,6 +18,9 @@ abstract final class EmisorColors {
   /// Acento lima del diseño (botón principal y estados activos).
   static const accent = Color(0xFFD8FC76);
 
+  /// Acento azul para la red y acciones secundarias.
+  static const accentBlue = Color(0xFF8AB4FF);
+
   /// Texto principal.
   static const textPrimary = Color(0xFFF5F7FA);
 

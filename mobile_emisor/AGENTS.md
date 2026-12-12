@@ -21,7 +21,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón **Find receivers**/grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos y barras animadas), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -124,7 +124,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
   desconectado a conectado no sea brusco. `isBusy` deshabilita botones durante
   operaciones asíncronas. Al pasar a `error` se olvida el receptor y el botón
-  vuelve a ser **Find receivers** para reintentar. Durante `reconnecting` el
+  vuelve a ser el botón circular de búsqueda (lupa) para reintentar. Durante `reconnecting` el
   botón de grabar queda deshabilitado y el pequeño botón **Close connection**
   sigue visible a su izquierda para cancelar la reconexión.
 - **Tiempo de streaming:** `StreamingPanel` se muestra cuando hay receptor

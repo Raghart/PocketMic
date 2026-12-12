@@ -58,7 +58,7 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 
 ## Flujo extremo a extremo
 
-1. El usuario pulsa "Find receivers" en el emisor → sondeo `CSPKPING`.
+1. El usuario pulsa el botón de búsqueda (lupa) en el emisor → sondeo `CSPKPING`.
 2. El receptor responde `CSPKPONG` y queda escuchando.
 3. El emisor captura el micrófono, reempaqueta a 1920 bytes y envía por UDP.
    Mientras tanto sondea al receptor cada segundo y mantiene un servicio en

@@ -35,20 +35,28 @@ class ConnectionAction extends StatelessWidget {
       return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: connecting || isBusy ? null : onConnect,
-                  icon: connecting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.search),
-                  label: Text(connecting ? 'Searching…' : 'Find a receiver'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
+              Tooltip(
+                message: connecting ? 'Searching…' : 'Find receiver',
+                child: SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: FilledButton(
+                    onPressed: connecting || isBusy ? null : onConnect,
+                    style: FilledButton.styleFrom(
+                      shape: const CircleBorder(),
+                      backgroundColor: EmisorColors.accentBlue,
+                      foregroundColor: EmisorColors.background,
+                      disabledBackgroundColor: EmisorColors.surfaceRaised,
+                      disabledForegroundColor: EmisorColors.outline,
+                      padding: EdgeInsets.zero,
+                    ),
+                    child: connecting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.search, size: 30),
                   ),
                 ),
               ),
