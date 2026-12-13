@@ -3,17 +3,25 @@ import 'package:material_ui/material_ui.dart';
 
 /// Paleta oscura del emisor
 abstract final class EmisorColors {
-  /// Fondo general de la app.
-  static const background = Color(0xFF101319);
+  /// Fondo general de la app (morado oscuro con toque de negro).
+  static const background = Color(0xFF0C0614);
 
-  /// Superficie de tarjetas y controles.
-  static const surface = Color(0xFF171C25);
+  /// Degradado de fondo: morado profundo arriba que cae a negro abajo.
+  static const backgroundGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF3A1361), Color(0xFF22103A), background],
+    stops: [0, 0.55, 1],
+  );
+
+  /// Superficie de controles y contenedores secundarios.
+  static const surface = Color(0xFF1C1030);
 
   /// Superficie elevada para estados deshabilitados o resaltados sutiles.
-  static const surfaceRaised = Color(0xFF1E2530);
+  static const surfaceRaised = Color(0xFF26163F);
 
-  /// Borde sutil de tarjetas.
-  static const border = Color(0xFF212833);
+  /// Borde sutil de controles y contenedores.
+  static const border = Color(0xFF3B2755);
 
   /// Acento lima del diseño (botón principal y estados activos).
   static const accent = Color(0xFFD8FC76);
@@ -78,16 +86,6 @@ abstract final class EmisorTheme {
         ),
         iconTheme: const IconThemeData(color: EmisorColors.textSecondary),
         actionsIconTheme: const IconThemeData(color: EmisorColors.textSecondary),
-      ),
-      cardTheme: CardThemeData(
-        color: EmisorColors.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: EmisorColors.border),
-        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

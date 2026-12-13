@@ -22,8 +22,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco común de altura fija para las tarjetas centrales), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos estáticos y barras de nivel que siguen el volumen), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
-| `theme/emisor_theme.dart` | Paleta oscura (`EmisorColors`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (panel único **VOICE INPUT** con estado, visual, tiempo y métricas del enlace), `VoiceInputVisual` (micrófono, anillos estáticos y barras de nivel que siguen el volumen), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
 
@@ -122,7 +122,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   estáticos y barras cuyo alto sigue el nivel real del micrófono), el tiempo de
   streaming y la calidad del enlace. Ambos paneles usan `PanelFrame`, que fija una altura común
   (`PanelFrame.height`) para que la tarjeta no cambie de tamaño al pasar de
-  desconectado a conectado; el cuerpo flexible (radar o visual de voz) absorbe
+  desconectado a conectado y no pinta fondo ni borde (es transparente sobre el
+  degradado de la pantalla); el cuerpo flexible (radar o visual de voz) absorbe
   la diferencia de contenido. El visual de voz respeta `disableAnimations`; la
   píldora de estado vive en `StatusPill` y la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
   `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
