@@ -22,7 +22,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (estado y tiempo en cuadritos arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (visualizador en vivo del nivel: línea de puntos en reposo y ondas verticales mientras hay voz, sin historial), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (estado y tiempo en cuadritos arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (onda estilo Siri de `siri_wave`: línea quieta en reposo y onda que sigue el nivel mientras hay voz, sin historial), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -69,8 +69,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   tokens o el `ColorScheme` del tema; no introduzcas `Color(...)` ni colores
   Material sueltos en los widgets.
 - **Dependencias de presentación:** `google_fonts` (tipografía),
-  `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos) y
-  `flutter_svg` (vectores). Son solo herramientas de UI: no deben introducir
+  `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos),
+  `flutter_svg` (vectores) y `siri_wave` (onda del visualizador de audio). Son
+  solo herramientas de UI: no deben introducir
   lógica de conexión ni de audio. `google_fonts` descarga las fuentes la
   primera vez; si la app debe funcionar sin red, empaqueta los `.ttf` como
   assets y declara la familia en `pubspec.yaml`.
@@ -127,9 +128,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   pantalla); el cuerpo flexible (radar o visualizador) absorbe la diferencia de
   contenido. El encabezado y el pie conservan su margen horizontal dentro de
   `PanelFrame`, pero el cuerpo ocupa todo el ancho y la pantalla no añade
-  margen lateral, así el visualizador llega a los bordes. Las ondas solo se
-  animan con señal durante `streaming`; en reposo o en Standby y Reconnecting
-  queda una línea de puntos quieta; la
+  margen lateral, así el visualizador llega a los bordes. La onda solo se
+  anima con voz durante `streaming`; en reposo, silencio, Standby y Reconnecting
+  queda una línea quieta; la
   píldora de estado vive en `StatusPill` y la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
   `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
   desconectado a conectado no sea brusco. `isBusy` deshabilita botones durante
@@ -157,16 +158,16 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Visualizador de audio:** `AudioUdpSender` calcula el nivel con
   `AudioLevelMeter` sobre cada trozo PCM antes de empaquetarlo y lo publica en
   `audioLevel`; `EmisorController` lo reexpone como
-  `ValueListenable<double>` en `audioLevel`, sin guardar historial.
-  `AudioVisualizer` escucha ese listenable directamente (`CustomPainter` con
-  `repaint`) y solo añade una animación de onda mientras hay señal, así el
-  audio no reconstruye la pantalla completa ni gasta CPU en silencio. La escala
-  es el RMS en dBFS (0 a -60 dB) con subida rápida y bajada lenta. Sin señal
-  (silencio, Standby y Reconnecting) se dibuja una línea de puntos quieta a
-  todo el ancho; con voz, barras simétricas crecen y se desplazan en ondas
-  verticales alrededor del centro. Stop, Close connection, error y el paso a
-  Reconnecting ponen el nivel a cero. El protocolo y el tamaño de los paquetes
-  no cambian.
+  `ValueListenable<double>` en `audioLevel`, sin guardar historial. La escala
+  es el RMS en dBFS (0 a -60 dB) con subida rápida y bajada lenta.
+  `AudioVisualizer` escucha ese listenable directamente y dibuja una onda iOS 7
+  de `siri_wave` con un `AnimationController` propio. Solo se considera voz por
+  encima del umbral de nivel (con histéresis para evitar parpadeos): por debajo,
+  o en Standby/Reconnecting, la onda queda como una línea quieta y la animación
+  se detiene para no gastar CPU en silencio. Con voz, la amplitud crece de forma
+  proporcional al nivel (suavizada entre frames) y la animación corre. Stop,
+  Close connection, error y el paso a Reconnecting ponen el nivel a cero. El
+  protocolo y el tamaño de los paquetes no cambian.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de

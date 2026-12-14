@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:siri_wave/siri_wave.dart';
 
-/// Visualizador en vivo del nivel del micrófono.
+/// Visualizador en vivo del nivel del micrófono con una onda estilo Siri.
 class AudioVisualizer extends StatefulWidget {
   const AudioVisualizer({
     super.key,
@@ -12,13 +11,13 @@ class AudioVisualizer extends StatefulWidget {
     this.isActive = false,
   });
 
-  /// Color de las barras.
+  /// Color de la onda.
   final Color color;
 
   /// Nivel actual (0..1).
   ///
-  /// El pintor escucha este [ValueListenable] directamente, así cada cambio de
-  /// nivel repinta solo el visual y no reconstruye la pantalla completa.
+  /// El estado escucha este [ValueListenable] directamente, así cada cambio de
+  /// nivel actualiza la onda sin reconstruir la pantalla completa.
   final ValueListenable<double> level;
 
   /// Solo mientras se transmite el visual responde al nivel; en pausa queda en
@@ -31,50 +30,129 @@ class AudioVisualizer extends StatefulWidget {
 
 class _AudioVisualizerState extends State<AudioVisualizer>
     with SingleTickerProviderStateMixin {
-  /// Por debajo de este nivel se considera silencio y la onda se detiene.
-  static const double _silenceThreshold = 0.02;
+  /// Nivel a partir del cual se considera que hay voz y la onda se mueve.
+  static const double _enterVoiceLevel = 0.2;
+
+  /// Nivel por debajo del cual la onda vuelve al reposo una vez detectada la
+  /// voz. Es menor que [_enterVoiceLevel] para evitar parpadeos en el umbral.
+  static const double _exitVoiceLevel = 0.12;
+
+  /// Amplitud mínima visible al detectar voz, para que el cambio se note.
+  static const double _minVoiceAmplitude = 0.2;
+
+  /// Fracción del salto que se aplica a la amplitud en cada frame.
+  static const double _amplitudeSmoothing = 0.3;
 
   late final AnimationController _wave = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    // La duración no afecta al dibujo: el pintor de siri_wave solo usa el
+    // ticker para repintar y avanzar su propia fase.
+    duration: const Duration(seconds: 1),
   );
+
+  late final IOS7SiriWaveformController _controller =
+      IOS7SiriWaveformController(
+        amplitude: 0,
+        speed: 0.2,
+        color: widget.color,
+        frequency: 5,
+      );
+
+  late final IOS7SiriWaveformPainter _painter = IOS7SiriWaveformPainter(
+    animationController: _wave,
+    controller: _controller,
+  );
+
+  double _targetAmplitude = 0;
+  bool _hasVoice = false;
 
   @override
   void initState() {
     super.initState();
-    widget.level.addListener(_syncWave);
-    _syncWave();
+    // Desactiva la interpolación interna del controlador: la amplitud la
+    // controla el nivel del micrófono, no el valor inicial.
+    _controller.lerp();
+    _wave.addListener(_smoothAmplitude);
+    widget.level.addListener(_onLevelChanged);
+    _onLevelChanged();
   }
 
   @override
   void didUpdateWidget(AudioVisualizer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.level != widget.level) {
-      oldWidget.level.removeListener(_syncWave);
-      widget.level.addListener(_syncWave);
+      oldWidget.level.removeListener(_onLevelChanged);
+      widget.level.addListener(_onLevelChanged);
     }
-    if (oldWidget.isActive != widget.isActive) {
-      _syncWave();
+    if (oldWidget.color != widget.color) {
+      _controller.color = widget.color;
+      // Si la onda está quieta no se repinta con el ticker; fuerza un repintado
+      // para que la línea en reposo use el color nuevo.
+      if (!_wave.isAnimating) {
+        _repaint();
+      }
+    }
+    if (oldWidget.level != widget.level ||
+        oldWidget.isActive != widget.isActive) {
+      _onLevelChanged();
     }
   }
 
   @override
   void dispose() {
-    widget.level.removeListener(_syncWave);
+    widget.level.removeListener(_onLevelChanged);
+    _wave.removeListener(_smoothAmplitude);
     _wave.dispose();
     super.dispose();
   }
 
-  /// La onda solo corre mientras hay sonido; en reposo se detiene para no
-  /// gastar CPU durante toda la transmisión.
-  void _syncWave() {
-    final shouldAnimate =
-        widget.isActive && widget.level.value > _silenceThreshold;
-    if (shouldAnimate && !_wave.isAnimating) {
+  /// La onda solo se mueve cuando hay voz; en silencio queda como una línea
+  /// quieta para no gastar CPU durante toda la transmisión.
+  void _onLevelChanged() {
+    final level = widget.level.value;
+    final threshold = _hasVoice ? _exitVoiceLevel : _enterVoiceLevel;
+    _hasVoice = widget.isActive && level >= threshold;
+
+    if (!_hasVoice) {
+      _targetAmplitude = 0;
+      _stopWave();
+      return;
+    }
+
+    final normalized = ((level - _enterVoiceLevel) / (1 - _enterVoiceLevel))
+        .clamp(0.0, 1.0);
+    _targetAmplitude =
+        _minVoiceAmplitude + (1 - _minVoiceAmplitude) * normalized;
+    _startWave();
+  }
+
+  /// Suaviza la amplitud entre frames para que la entrada y la salida de voz
+  /// no se noten como saltos.
+  void _smoothAmplitude() {
+    _controller.amplitude +=
+        (_targetAmplitude - _controller.amplitude) * _amplitudeSmoothing;
+  }
+
+  void _startWave() {
+    if (!_wave.isAnimating) {
       _wave.repeat();
-    } else if (!shouldAnimate && _wave.isAnimating) {
+    }
+  }
+
+  void _stopWave() {
+    if (_wave.isAnimating) {
       _wave.stop();
     }
+    if (_controller.amplitude != 0) {
+      _controller.amplitude = 0;
+      _repaint();
+    }
+  }
+
+  /// Notifica al pintor para que repinte con el estado actual sin avanzar su
+  /// fase.
+  void _repaint() {
+    _wave.value = _wave.value;
   }
 
   @override
@@ -82,82 +160,7 @@ class _AudioVisualizerState extends State<AudioVisualizer>
     return SizedBox(
       width: double.infinity,
       height: 150,
-      child: CustomPaint(
-        painter: _AudioVisualizerPainter(
-          color: widget.color,
-          level: widget.level,
-          wave: _wave,
-          isActive: widget.isActive,
-        ),
-      ),
+      child: CustomPaint(painter: _painter),
     );
   }
-}
-
-class _AudioVisualizerPainter extends CustomPainter {
-  _AudioVisualizerPainter({
-    required this.color,
-    required this.level,
-    required this.wave,
-    required this.isActive,
-  }) : super(repaint: Listenable.merge([level, wave]));
-
-  static const double _barSpacing = 6;
-  static const double _barWidth = 2.6;
-
-  final Color color;
-  final ValueListenable<double> level;
-  final Animation<double> wave;
-  final bool isActive;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) {
-      return;
-    }
-
-    final amplitude = isActive ? level.value.clamp(0.0, 1.0) : 0.0;
-    final count = math.max(1, (size.width / _barSpacing).round() + 1);
-    final step = count > 1 ? (size.width - _barWidth) / (count - 1) : 0.0;
-    final centerY = size.height / 2;
-    final maxHalf = size.height * 0.46;
-    final minHalf = _barWidth / 2;
-    final phase = wave.value * math.pi * 2;
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (var i = 0; i < count; i++) {
-      final position = count > 1 ? i / (count - 1) : 0.5;
-      // Envolvente de lente: máximo en el centro y fino en los bordes.
-      final envelope = math.pow(math.sin(math.pi * position), 0.8).toDouble();
-      // Dos ondas desfasadas para que el movimiento no sea un patrón plano.
-      final travel = 0.5 + 0.5 * math.sin(phase + position * math.pi * 5.5);
-      final flutter =
-          0.5 + 0.5 * math.sin(phase * 1.7 - position * math.pi * 2.5);
-      final motion = 0.3 + 0.7 * (travel * 0.65 + flutter * 0.35);
-      final half = minHalf + maxHalf * amplitude * envelope * motion;
-      final dx = _barWidth / 2 + step * i;
-
-      paint.color = color.withValues(
-        alpha: isActive ? 0.55 + 0.4 * amplitude : 0.5,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(dx, centerY),
-            width: _barWidth,
-            height: half * 2,
-          ),
-          const Radius.circular(_barWidth),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_AudioVisualizerPainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.isActive != isActive ||
-      oldDelegate.level != level ||
-      oldDelegate.wave != wave;
 }
