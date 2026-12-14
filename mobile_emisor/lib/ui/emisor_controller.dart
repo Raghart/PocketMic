@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../audio/audio_level.dart';
 import '../audio/link_metrics.dart';
 import '../audio/udp_audio_sender.dart';
 import '../background/foreground_task_service.dart';
@@ -42,9 +41,7 @@ class EmisorController extends ChangeNotifier {
   StreamSubscription<void>? _stopRequestsSubscription;
   Timer? _streamingTicker;
   final Stopwatch _streamingStopwatch = Stopwatch();
-  final AudioLevelHistory _levelHistory = AudioLevelHistory();
-  late final ValueNotifier<List<double>> _audioWaveform =
-      ValueNotifier<List<double>>(_levelHistory.snapshot());
+  final ValueNotifier<double> _audioLevel = ValueNotifier<double>(0);
 
   EmisorState _state = EmisorState.disconnected;
   DiscoveredReceiver? _receiver;
@@ -67,12 +64,11 @@ class EmisorController extends ChangeNotifier {
   /// `streaming`.
   AudioLinkMetrics get linkMetrics => _linkMetrics;
 
-  /// Historial de niveles (0..1) del micrófono, del más antiguo al más
-  /// reciente, para dibujar la forma de onda.
+  /// Nivel actual (0..1) del micrófono para el visualizador de audio.
   ///
   /// Se actualiza a la frecuencia de los trozos de audio y solo repinta el
-  /// visual, sin reconstruir toda la pantalla.
-  ValueListenable<List<double>> get audioWaveform => _audioWaveform;
+  /// visual, sin reconstruir toda la pantalla. No guarda historial.
+  ValueListenable<double> get audioLevel => _audioLevel;
 
   /// Tiempo acumulado en streaming. Se pausa durante `reconnecting` y vuelve
   /// a cero al terminar la sesión (Stop, Close connection o error).
@@ -138,11 +134,11 @@ class EmisorController extends ChangeNotifier {
           return;
         }
         _resetStreamingClock();
-        _resetAudioWaveform();
+        _resetAudioLevel();
         _state = EmisorState.connected;
         _statusMessage = 'Connected to ${receiver.label}';
       } else {
-        _resetAudioWaveform();
+        _resetAudioLevel();
         await _sender.start(
           receiverAddress: receiver.address,
           port: receiver.port,
@@ -199,7 +195,7 @@ class EmisorController extends ChangeNotifier {
 
     _isBusy = false;
     _resetStreamingClock();
-    _resetAudioWaveform();
+    _resetAudioLevel();
     _state = EmisorState.disconnected;
     _receiver = null;
     _errorTitle = null;
@@ -229,8 +225,7 @@ class EmisorController extends ChangeNotifier {
     if (_disposed) {
       return;
     }
-    _levelHistory.add(level);
-    _audioWaveform.value = _levelHistory.snapshot();
+    _audioLevel.value = level;
   }
 
   void _onConnectionLost() {
@@ -255,7 +250,7 @@ class EmisorController extends ChangeNotifier {
     if (!_isRecoveryActive(generation)) {
       return;
     }
-    _resetAudioWaveform();
+    _resetAudioLevel();
     await _foregroundTask.showReconnecting();
     if (!_isRecoveryActive(generation)) {
       return;
@@ -347,9 +342,8 @@ class EmisorController extends ChangeNotifier {
     _streamingStopwatch.reset();
   }
 
-  void _resetAudioWaveform() {
-    _levelHistory.clear();
-    _audioWaveform.value = _levelHistory.snapshot();
+  void _resetAudioLevel() {
+    _audioLevel.value = 0;
   }
 
   void _setError(EmisorError error, {Object? cause}) {
@@ -364,7 +358,7 @@ class EmisorController extends ChangeNotifier {
 
     _cancelRecovery();
     _resetStreamingClock();
-    _resetAudioWaveform();
+    _resetAudioLevel();
     _state = EmisorState.error;
     _receiver = null;
     _errorTitle = error.title;
@@ -393,7 +387,7 @@ class EmisorController extends ChangeNotifier {
     _linkMetricsSubscription?.cancel();
     _audioLevelSubscription?.cancel();
     _stopRequestsSubscription?.cancel();
-    _audioWaveform.dispose();
+    _audioLevel.dispose();
     _messages.close();
     _sender.dispose();
     unawaited(_foregroundTask.dispose());

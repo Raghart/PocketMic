@@ -36,60 +36,6 @@ class AudioLevelMeter {
   }
 }
 
-/// Historial circular de niveles (0..1) para dibujar la forma de onda.
-///
-/// Guarda una ventana fija de muestras: al añadir una nueva, la más antigua se
-/// descarta. Las muestras se devuelven siempre en orden cronológico, de la más
-/// antigua a la más reciente, para pintarlas de izquierda a derecha. Antes de
-/// llenarse, el historial son ceros, que la UI dibuja como la línea de puntos
-/// del silencio.
-class AudioLevelHistory {
-  AudioLevelHistory({this.capacity = 48})
-    : assert(capacity > 0),
-      _values = List<double>.filled(capacity, 0);
-
-  /// Número de muestras que se conservan.
-  final int capacity;
-
-  final List<double> _values;
-
-  /// Posición de la muestra más antigua (la siguiente que se sobrescribe).
-  int _next = 0;
-
-  /// Muestras añadidas desde el último `clear` (hasta [capacity]).
-  int _filled = 0;
-
-  /// Añade un nivel al final del historial, descartando el más antiguo.
-  void add(double level) {
-    _values[_next] = level.clamp(0.0, 1.0);
-    _next = (_next + 1) % capacity;
-    if (_filled < capacity) {
-      _filled++;
-    }
-  }
-
-  /// Copia inmutable del historial en orden cronológico.
-  List<double> snapshot() {
-    if (_filled < capacity) {
-      return List<double>.unmodifiable([
-        ...List<double>.filled(capacity - _filled, 0),
-        ..._values.sublist(0, _filled),
-      ]);
-    }
-    return List<double>.unmodifiable([
-      ..._values.sublist(_next),
-      ..._values.sublist(0, _next),
-    ]);
-  }
-
-  /// Vuelve al silencio (todas las muestras a cero).
-  void clear() {
-    _values.fillRange(0, capacity, 0);
-    _next = 0;
-    _filled = 0;
-  }
-}
-
 /// Nivel 0..1 de un bloque PCM 16 bits little-endian según su RMS en dBFS.
 double pcm16Level(Uint8List bytes, {double floorDb = 60}) {
   final rms = pcm16Rms(bytes);

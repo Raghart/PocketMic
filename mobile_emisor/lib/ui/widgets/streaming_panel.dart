@@ -5,25 +5,25 @@ import '../../audio/link_metrics.dart';
 import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 import '../streaming_time.dart';
-import 'level_waveform.dart';
+import 'audio_visualizer.dart';
 import 'panel_frame.dart';
 import 'status_pill.dart';
 
-/// Panel central mientras hay un receptor: estado y tiempo arriba, forma de
-/// onda a todo el ancho y métricas del enlace en cuadritos abajo.
+/// Panel central mientras hay un receptor: estado y tiempo arriba,
+/// visualizador de audio a todo el ancho y métricas del enlace abajo.
 class StreamingPanel extends StatelessWidget {
   const StreamingPanel({
     super.key,
     required this.state,
     required this.elapsed,
     required this.linkMetrics,
-    required this.audioWaveform,
+    required this.audioLevel,
   });
 
   final EmisorState state;
 
-  /// Historial de niveles del micrófono (0..1) para la forma de onda.
-  final ValueListenable<List<double>> audioWaveform;
+  /// Nivel actual (0..1) del micrófono para el visualizador de audio.
+  final ValueListenable<double> audioLevel;
 
   /// Tiempo acumulado de streaming; se congela al reconectar.
   final Duration elapsed;
@@ -94,10 +94,10 @@ class StreamingPanel extends StatelessWidget {
         ],
       ),
       body: Center(
-        child: LevelWaveform(
+        child: AudioVisualizer(
           color: visualColor,
           isActive: isActive,
-          levels: audioWaveform,
+          level: audioLevel,
         ),
       ),
       footer: _LinkMetricsRow(metrics: metrics),

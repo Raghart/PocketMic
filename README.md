@@ -79,12 +79,12 @@ la tarjeta ya explica la acción. El radar es siempre estático: como el sondeo 
 la red local suele resolverse al instante, no hay barrido ni ondas que animar. Si
 falla, la tarjeta muestra el título y el mensaje seguros del error. En cuanto hay
 receptor, la tarjeta se funde con un panel con el estado (*Standby*,
-*Streaming* o *Reconnecting*) y el tiempo de streaming en cuadritos arriba, una
-forma de onda a todo el ancho en el centro y las métricas del enlace en
-cuadritos abajo. La onda dibuja el historial real de niveles capturados: las
-muestras más antiguas quedan a la izquierda y las nuevas entran por la derecha,
-de modo que la forma se desplaza con el audio. Sin señal se muestra una línea
-de puntos quieta, sin animación. Ambas tarjetas comparten la misma altura para que el diseño no salte
+*Streaming* o *Reconnecting*) y el tiempo de streaming en cuadritos arriba, un
+visualizador del nivel actual del micrófono de borde a borde en el centro y las
+métricas del enlace en cuadritos abajo. El visualizador no guarda historial: en
+reposo muestra una línea de puntos quieta y, cuando hablas, las barras crecen y
+se desplazan en ondas verticales alrededor del centro según el volumen que se
+está captando en ese momento. Ambas tarjetas comparten la misma altura para que el diseño no salte
 entre estados; el radar se encoge si un mensaje de error necesita más espacio.
 Los mensajes de error son genéricos, accionables y no exponen detalles técnicos;
 el diagnóstico completo queda solo en los logs. Todos los textos de la interfaz
@@ -122,8 +122,8 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
 
 - `audio_protocol.dart`: formato de audio, puerto fijo y paquetes de sondeo (`CSPKPING` / `CSPKPONG`).
 - `pcm_packetizer.dart`: reagrupa los trozos del micrófono en paquetes de 1920 bytes.
-- `audio_level.dart`: calcula el nivel RMS en dBFS, lo suaviza y mantiene el
-  historial que alimenta la forma de onda del emisor.
+- `audio_level.dart`: calcula el nivel RMS en dBFS y lo suaviza; ese nivel
+  actual alimenta el visualizador de audio del emisor.
 - `link_metrics.dart`: acumula los pings del latido y calcula latencia, pérdida y calidad del enlace.
 - `audio_error.dart`: categorías internas de error (permiso, micrófono, red,
   captura) y el detalle técnico reservado para diagnóstico.

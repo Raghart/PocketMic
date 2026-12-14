@@ -62,7 +62,11 @@ class _EmisorPageState extends State<EmisorPage> {
                   Expanded(
                     child: Center(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                        // Sin margen horizontal: el visualizador de audio del
+                        // panel llega hasta los bordes de la pantalla. El
+                        // encabezado y el pie conservan su margen en
+                        // `PanelFrame`.
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 380),
                           switchInCurve: Curves.easeOutCubic,
@@ -86,7 +90,7 @@ class _EmisorPageState extends State<EmisorPage> {
                                   state: _controller.state,
                                   elapsed: _controller.streamingElapsed,
                                   linkMetrics: _controller.linkMetrics,
-                                  audioWaveform: _controller.audioWaveform,
+                                  audioLevel: _controller.audioLevel,
                                 )
                               : DiscoveryPanel(
                                   key: const ValueKey('discovery-panel'),

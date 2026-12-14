@@ -11,7 +11,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `main.dart` | Arranque de `EmisorApp` y tema. Sin lógica de audio. |
 | `audio/audio_protocol.dart` | Constantes del protocolo (formato, tamaño de paquete, puerto fijo, `CSPKPING`/`CSPKPONG` y cadencia/timeout del latido). Espejo de `receptor/protocol.py`. |
 | `audio/pcm_packetizer.dart` | `PcmPacketizer`: acumula trozos arbitrarios y emite bloques de tamaño fijo. |
-| `audio/audio_level.dart` | `AudioLevelMeter`, `AudioLevelHistory` y `pcm16Level`/`pcm16Rms`: nivel de volumen (RMS en dBFS) suavizado y ventana circular de niveles a partir del PCM para el medidor de la UI. |
+| `audio/audio_level.dart` | `AudioLevelMeter` y `pcm16Level`/`pcm16Rms`: nivel de volumen actual (RMS en dBFS) suavizado a partir del PCM para el visualizador de audio de la UI. |
 | `audio/link_metrics.dart` | `AudioLinkMetrics` y `LinkMetricsTracker`: latencia, pérdida y calidad del enlace a partir del latido. |
 | `audio/audio_error.dart` | `AudioSenderErrorKind` y `AudioSenderException`: categorías internas de error (permiso, micrófono, red, captura) con el detalle técnico solo para diagnóstico. |
 | `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas + nivel de audio). |
@@ -22,7 +22,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (estado y tiempo en cuadritos arriba, forma de onda a todo el ancho y métricas del enlace en cuadritos abajo), `LevelWaveform` (historial real de niveles que se desplaza como una onda y línea de puntos quieta sin señal), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (estado y tiempo en cuadritos arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (visualizador en vivo del nivel: línea de puntos en reposo y ondas verticales mientras hay voz, sin historial), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -41,8 +41,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    notificaciones se avisa por `messages`, pero la transmisión continúa.
 5. Cada trozo del stream calcula su nivel de volumen (`AudioLevelMeter`, RMS a
    dBFS y suavizado) y lo publica en `AudioUdpSender.audioLevel`; el controlador
-   lo añade a `AudioLevelHistory` y reexpone el historial como `audioWaveform`
-   para la UI. Después el trozo entra en `PcmPacketizer` y cada paquete completo
+   lo reexpone como `audioLevel` para la UI. Después el trozo entra en
+   `PcmPacketizer` y cada paquete completo
    se envía al receptor. Los bytes sobrantes quedan para el siguiente trozo. El
    protocolo UDP no cambia: el nivel solo alimenta la UI.
 6. En paralelo, un `Timer.periodic` envía `CSPKPING` cada 1 s por el mismo
@@ -119,14 +119,17 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   aunque `state` sea `searching`. Cuando hay receptor
   (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, que
   agrupa la información en cuadritos: arriba el estado (*Standby*, *Streaming* o
-  *Reconnecting*) y el tiempo; en el centro `LevelWaveform`, una forma de onda a
-  todo el ancho con el historial real de niveles; abajo, latencia, pérdida y
-  calidad. Ambos paneles usan `PanelFrame`, que fija una altura común
-  (`PanelFrame.height`) para que la tarjeta no cambie de tamaño al pasar de
-  desconectado a conectado y no pinta fondo ni borde (es transparente sobre el
-  degradado de la pantalla); el cuerpo flexible (radar u onda) absorbe
-  la diferencia de contenido. La onda no anima en bucle: solo repinta cuando
-  llega un nivel nuevo y queda quieta en Standby y Reconnecting; la
+  *Reconnecting*) y el tiempo; en el centro `AudioVisualizer`, el nivel actual
+  del micrófono a todo el ancho; abajo, latencia, pérdida y calidad. Ambos
+  paneles usan `PanelFrame`, que fija una altura común (`PanelFrame.height`)
+  para que la tarjeta no cambie de tamaño al pasar de desconectado a conectado
+  y no pinta fondo ni borde (es transparente sobre el degradado de la
+  pantalla); el cuerpo flexible (radar o visualizador) absorbe la diferencia de
+  contenido. El encabezado y el pie conservan su margen horizontal dentro de
+  `PanelFrame`, pero el cuerpo ocupa todo el ancho y la pantalla no añade
+  margen lateral, así el visualizador llega a los bordes. Las ondas solo se
+  animan con señal durante `streaming`; en reposo o en Standby y Reconnecting
+  queda una línea de puntos quieta; la
   píldora de estado vive en `StatusPill` y la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
   `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
   desconectado a conectado no sea brusco. `isBusy` deshabilita botones durante
@@ -151,18 +154,19 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   Poor). Si cambias el cálculo, actualiza `test/link_metrics_test.dart`; no
   añadas números de secuencia al audio sin cambiar ambos protocolos y el
   receptor.
-- **Medidor de nivel:** `AudioUdpSender` calcula el nivel con `AudioLevelMeter`
-  sobre cada trozo PCM antes de empaquetarlo y lo publica en `audioLevel`;
-  `EmisorController` lo añade a un `AudioLevelHistory` (ventana circular de 48
-  muestras) y lo reexpone como `ValueListenable<List<double>>` en
-  `audioWaveform`. `LevelWaveform` escucha ese listenable directamente
-  (`CustomPainter` con `repaint`), así el audio no reconstruye la pantalla
-  completa. La escala es el RMS en dBFS (0 a -60 dB) con subida rápida y bajada
-  lenta; la onda muestra las muestras de la más antigua (izquierda) a la más
-  reciente (derecha). Sin señal (Standby y Reconnecting) no hay animación: se
-  dibuja una línea de puntos con barras al mínimo. Stop, Close connection, error
-  y el paso a Reconnecting limpian el historial. El protocolo y el tamaño de los
-  paquetes no cambian.
+- **Visualizador de audio:** `AudioUdpSender` calcula el nivel con
+  `AudioLevelMeter` sobre cada trozo PCM antes de empaquetarlo y lo publica en
+  `audioLevel`; `EmisorController` lo reexpone como
+  `ValueListenable<double>` en `audioLevel`, sin guardar historial.
+  `AudioVisualizer` escucha ese listenable directamente (`CustomPainter` con
+  `repaint`) y solo añade una animación de onda mientras hay señal, así el
+  audio no reconstruye la pantalla completa ni gasta CPU en silencio. La escala
+  es el RMS en dBFS (0 a -60 dB) con subida rápida y bajada lenta. Sin señal
+  (silencio, Standby y Reconnecting) se dibuja una línea de puntos quieta a
+  todo el ancho; con voz, barras simétricas crecen y se desplazan en ondas
+  verticales alrededor del centro. Stop, Close connection, error y el paso a
+  Reconnecting ponen el nivel a cero. El protocolo y el tamaño de los paquetes
+  no cambian.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
