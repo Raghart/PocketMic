@@ -66,4 +66,46 @@ void main() {
       expect(meter.level, 0);
     });
   });
+
+  group('AudioLevelHistory', () {
+    test('empieza en silencio con el tamaño de la ventana', () {
+      final history = AudioLevelHistory(capacity: 4);
+
+      expect(history.snapshot(), const [0, 0, 0, 0]);
+    });
+
+    test('devuelve las muestras de la más antigua a la más reciente', () {
+      final history = AudioLevelHistory(capacity: 4)
+        ..add(0.1)
+        ..add(0.2);
+
+      expect(history.snapshot(), [0, 0, 0.1, 0.2]);
+    });
+
+    test('al llenarse descarta las muestras más antiguas', () {
+      final history = AudioLevelHistory(capacity: 3)
+        ..add(0.1)
+        ..add(0.2)
+        ..add(0.3)
+        ..add(0.4);
+
+      expect(history.snapshot(), [0.2, 0.3, 0.4]);
+    });
+
+    test('recorta los niveles fuera del rango 0..1', () {
+      final history = AudioLevelHistory(capacity: 2)
+        ..add(-1)
+        ..add(2);
+
+      expect(history.snapshot(), [0, 1]);
+    });
+
+    test('clear vuelve al silencio', () {
+      final history = AudioLevelHistory(capacity: 3)
+        ..add(0.7)
+        ..clear();
+
+      expect(history.snapshot(), const [0, 0, 0]);
+    });
+  });
 }

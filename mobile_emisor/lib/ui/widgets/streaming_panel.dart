@@ -5,25 +5,25 @@ import '../../audio/link_metrics.dart';
 import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 import '../streaming_time.dart';
+import 'level_waveform.dart';
 import 'panel_frame.dart';
 import 'status_pill.dart';
-import 'voice_input_visual.dart';
 
-/// Panel central mientras hay un receptor: estado del micrófono, visual de
-/// entrada de voz, tiempo de streaming y calidad del enlace en una sola tarjeta.
+/// Panel central mientras hay un receptor: estado y tiempo arriba, forma de
+/// onda a todo el ancho y métricas del enlace en cuadritos abajo.
 class StreamingPanel extends StatelessWidget {
   const StreamingPanel({
     super.key,
     required this.state,
     required this.elapsed,
     required this.linkMetrics,
-    required this.audioLevel,
+    required this.audioWaveform,
   });
 
   final EmisorState state;
 
-  /// Nivel de volumen del micrófono (0..1) para las barras del visual.
-  final ValueListenable<double> audioLevel;
+  /// Historial de niveles del micrófono (0..1) para la forma de onda.
+  final ValueListenable<List<double>> audioWaveform;
 
   /// Tiempo acumulado de streaming; se congela al reconectar.
   final Duration elapsed;
@@ -55,59 +55,105 @@ class StreamingPanel extends StatelessWidget {
       header: Row(
         children: [
           Expanded(
-            child: Text(
-              'VOICE INPUT',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: EmisorColors.outline,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.4,
+            child: _InfoCard(
+              label: 'STATUS',
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: StatusPill(
+                    label: label,
+                    color: pillColor,
+                    animate: isActive,
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          StatusPill(label: label, color: pillColor, animate: isActive),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _InfoCard(
+              label: 'STREAMING TIME',
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatStreamingDuration(elapsed),
+                  maxLines: 1,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: EmisorColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
       body: Center(
-        child: VoiceInputVisual(
+        child: LevelWaveform(
           color: visualColor,
           isActive: isActive,
-          level: audioLevel,
+          levels: audioWaveform,
         ),
       ),
-      footer: Column(
+      footer: _LinkMetricsRow(metrics: metrics),
+    );
+  }
+}
+
+/// Tarjeta pequeña con una etiqueta y su contenido.
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.label,
+    required this.child,
+    this.alignment = CrossAxisAlignment.start,
+  });
+
+  final String label;
+  final Widget child;
+  final CrossAxisAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+      decoration: BoxDecoration(
+        color: EmisorColors.surfaceRaised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: EmisorColors.border),
+      ),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: alignment,
         children: [
           Text(
-            formatStreamingDuration(elapsed),
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: EmisorColors.textPrimary,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: EmisorColors.outline,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
               letterSpacing: 1,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Streaming time',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: EmisorColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          _LinkMetricsRow(metrics: metrics),
+          const SizedBox(height: 6),
+          child,
         ],
       ),
     );
   }
 }
 
-/// Fila compacta con latencia, pérdida y calidad del enlace.
+/// Fila con los cuadritos de latencia, pérdida y calidad del enlace.
 ///
-/// Sin métricas (Standby o Reconnecting) muestra guiones para conservar la
-/// altura y evitar datos obsoletos.
+/// Sin métricas (Standby o Reconnecting) muestra guiones para evitar datos
+/// obsoletos.
 class _LinkMetricsRow extends StatelessWidget {
   const _LinkMetricsRow({required this.metrics});
 
@@ -124,44 +170,36 @@ class _LinkMetricsRow extends StatelessWidget {
       null => ('—', EmisorColors.outline),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      decoration: BoxDecoration(
-        color: EmisorColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: EmisorColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _MetricColumn(
-              label: 'LATENCY',
-              value: latency == null ? '—' : '$latency ms',
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: _MetricCard(
+            label: 'LATENCY',
+            value: latency == null ? '—' : '$latency ms',
           ),
-          const _MetricDivider(),
-          Expanded(
-            child: _MetricColumn(
-              label: 'LOSS',
-              value: loss == null ? '—' : '${loss.toStringAsFixed(1)}%',
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricCard(
+            label: 'LOSS',
+            value: loss == null ? '—' : '${loss.toStringAsFixed(1)}%',
           ),
-          const _MetricDivider(),
-          Expanded(
-            child: _MetricColumn(
-              label: 'QUALITY',
-              value: qualityLabel,
-              valueColor: qualityColor,
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricCard(
+            label: 'QUALITY',
+            value: qualityLabel,
+            valueColor: qualityColor,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _MetricColumn extends StatelessWidget {
-  const _MetricColumn({
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
     required this.label,
     required this.value,
     this.valueColor,
@@ -174,38 +212,18 @@ class _MetricColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: EmisorColors.outline,
-            fontSize: 9,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1,
-          ),
+    return _InfoCard(
+      label: label,
+      alignment: CrossAxisAlignment.center,
+      child: Text(
+        value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: valueColor ?? EmisorColors.textPrimary,
+          fontWeight: FontWeight.w600,
         ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: valueColor ?? EmisorColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
+      ),
     );
-  }
-}
-
-class _MetricDivider extends StatelessWidget {
-  const _MetricDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 1, height: 24, color: EmisorColors.border);
   }
 }
