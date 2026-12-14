@@ -40,8 +40,16 @@ class _AudioVisualizerState extends State<AudioVisualizer>
   /// Amplitud mínima visible al detectar voz, para que el cambio se note.
   static const double _minVoiceAmplitude = 0.2;
 
-  /// Fracción del salto que se aplica a la amplitud en cada frame.
-  static const double _amplitudeSmoothing = 0.3;
+  /// Fracción del salto que se aplica a la amplitud en cada frame al subir.
+  static const double _riseSmoothing = 0.3;
+
+  /// Fracción del salto al bajar: menor que [_riseSmoothing] para que la onda
+  /// vuelva al reposo de forma gradual al terminar la voz.
+  static const double _fallSmoothing = 0.06;
+
+  /// Amplitud por debajo de la cual se considera la onda en reposo y se
+  /// detiene la animación.
+  static const double _restAmplitude = 0.002;
 
   late final AnimationController _wave = AnimationController(
     vsync: this,
@@ -106,16 +114,29 @@ class _AudioVisualizerState extends State<AudioVisualizer>
     super.dispose();
   }
 
-  /// La onda solo se mueve cuando hay voz; en silencio queda como una línea
-  /// quieta para no gastar CPU durante toda la transmisión.
+  /// Ajusta la amplitud objetivo según el nivel y el estado de transmisión.
   void _onLevelChanged() {
     final level = widget.level.value;
     final threshold = _hasVoice ? _exitVoiceLevel : _enterVoiceLevel;
     _hasVoice = widget.isActive && level >= threshold;
 
+    if (!widget.isActive) {
+      _targetAmplitude = 0;
+      if (_controller.amplitude > _restAmplitude) {
+        // Deja que la onda termine de bajar antes de apagar el ticker.
+        _startWave();
+      } else {
+        _controller.amplitude = 0;
+        _stopWave();
+      }
+      return;
+    }
+
+    // Mantiene el ticker activo durante toda la transmisión.
+    _startWave();
+
     if (!_hasVoice) {
       _targetAmplitude = 0;
-      _stopWave();
       return;
     }
 
@@ -123,14 +144,25 @@ class _AudioVisualizerState extends State<AudioVisualizer>
         .clamp(0.0, 1.0);
     _targetAmplitude =
         _minVoiceAmplitude + (1 - _minVoiceAmplitude) * normalized;
-    _startWave();
   }
 
   /// Suaviza la amplitud entre frames para que la entrada y la salida de voz
   /// no se noten como saltos.
   void _smoothAmplitude() {
+    final smoothing = _targetAmplitude >= _controller.amplitude
+        ? _riseSmoothing
+        : _fallSmoothing;
     _controller.amplitude +=
-        (_targetAmplitude - _controller.amplitude) * _amplitudeSmoothing;
+        (_targetAmplitude - _controller.amplitude) * smoothing;
+
+    // Al terminar la caída, deja la amplitud exactamente en reposo. Si ya no
+    // se transmite, detiene la animación para no gastar CPU.
+    if (_targetAmplitude == 0 && _controller.amplitude <= _restAmplitude) {
+      _controller.amplitude = 0;
+      if (!widget.isActive) {
+        _stopWave();
+      }
+    }
   }
 
   void _startWave() {
@@ -142,10 +174,6 @@ class _AudioVisualizerState extends State<AudioVisualizer>
   void _stopWave() {
     if (_wave.isAnimating) {
       _wave.stop();
-    }
-    if (_controller.amplitude != 0) {
-      _controller.amplitude = 0;
-      _repaint();
     }
   }
 

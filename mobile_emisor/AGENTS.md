@@ -163,8 +163,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   `AudioVisualizer` escucha ese listenable directamente y dibuja una onda iOS 7
   de `siri_wave` con un `AnimationController` propio. Solo se considera voz por
   encima del umbral de nivel (con histéresis para evitar parpadeos): por debajo,
-  o en Standby/Reconnecting, la onda queda como una línea quieta y la animación
-  se detiene para no gastar CPU en silencio. Con voz, la amplitud crece de forma
+  o en Standby/Reconnecting, la amplitud baja gradualmente hasta la línea en
+  reposo. Mientras se transmite el ticker sigue activo —aunque no haya voz— para
+  que la onda responda al instante al volumen; solo se detiene al salir de
+  *streaming*, cuando ya no gasta CPU en silencio. Con voz, la amplitud crece de forma
   proporcional al nivel (suavizada entre frames) y la animación corre. Stop,
   Close connection, error y el paso a Reconnecting ponen el nivel a cero. El
   protocolo y el tamaño de los paquetes no cambian.
