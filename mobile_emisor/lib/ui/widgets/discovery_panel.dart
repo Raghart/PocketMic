@@ -32,6 +32,26 @@ class DiscoveryPanel extends StatelessWidget {
     };
     final tip = message ??
         'Connect to the nearest receiver on your local Wi-Fi.';
+    final isBrandTitle = title == 'PocketMic';
+    final secondaryStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: EmisorColors.textSecondary,
+      fontSize: 14,
+      height: 1.4,
+    );
+    final titleStyle = theme.textTheme.titleLarge?.copyWith(
+      color: EmisorColors.textPrimary,
+      fontWeight: isBrandTitle ? FontWeight.w800 : FontWeight.w700,
+      fontSize: isBrandTitle ? 40 : 24,
+      height: 1.05,
+      letterSpacing: isBrandTitle ? -1.2 : -0.2,
+    );
+
+    final titleText = Text(
+      title,
+      key: ValueKey('title-$title'),
+      textAlign: TextAlign.center,
+      style: titleStyle,
+    );
 
     return PanelFrame(
       body: LayoutBuilder(
@@ -39,7 +59,7 @@ class DiscoveryPanel extends StatelessWidget {
           // La animación se encoge si el texto del error ocupa más espacio,
           // para mantener la altura fija del panel sin desbordar.
           final dimension = math.min(
-            280.0,
+            240.0,
             math.min(constraints.maxWidth, constraints.maxHeight),
           );
           return Center(
@@ -57,25 +77,25 @@ class DiscoveryPanel extends StatelessWidget {
             duration: const Duration(milliseconds: 250),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
-            child: Text(
-              title,
-              key: ValueKey('title-$title'),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: EmisorColors.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-              ),
-            ),
+            child: isBrandTitle
+                ? ShaderMask(
+                    key: ValueKey('title-$title'),
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (bounds) =>
+                        EmisorColors.titleGradient.createShader(bounds),
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: titleStyle,
+                    ),
+                  )
+                : titleText,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             'Use your phone as a wireless mic.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: EmisorColors.textSecondary,
-              height: 1.4,
-            ),
+            style: secondaryStyle,
           ),
           const SizedBox(height: 4),
           AnimatedSwitcher(
@@ -86,10 +106,7 @@ class DiscoveryPanel extends StatelessWidget {
               tip,
               key: ValueKey('tip-$tip'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: EmisorColors.textSecondary,
-                height: 1.4,
-              ),
+              style: secondaryStyle,
             ),
           ),
         ],

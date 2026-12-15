@@ -37,9 +37,9 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                     'Use your phone as a wireless mic.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: EmisorColors.textSecondary,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                   ),
                 ],

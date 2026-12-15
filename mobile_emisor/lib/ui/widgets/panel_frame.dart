@@ -13,7 +13,7 @@ class PanelFrame extends StatelessWidget {
   });
 
   /// Altura constante de las tarjetas centrales (descubrimiento y streaming).
-  static const double height = 372;
+  static const double height = 420;
 
   /// Margen horizontal del encabezado y el pie. El cuerpo queda a todo el
   /// ancho para que el visualizador de audio llegue a los bordes de la
@@ -41,6 +41,7 @@ class PanelFrame extends StatelessWidget {
                 child: header,
               ),
             Expanded(child: body),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: _horizontalInset,

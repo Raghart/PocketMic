@@ -199,7 +199,7 @@ class EmisorController extends ChangeNotifier {
     _state = EmisorState.disconnected;
     _receiver = null;
     _errorTitle = null;
-    _statusMessage = 'Connection closed';
+    _statusMessage = null;
     _notify();
   }
 

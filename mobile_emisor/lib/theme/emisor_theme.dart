@@ -32,6 +32,13 @@ abstract final class EmisorColors {
   /// Texto principal.
   static const textPrimary = Color(0xFFF5F7FA);
 
+  /// Degradado del título de marca en la pantalla inicial.
+  static const titleGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFF5F7FA), Color(0xFFB4CCFF)],
+  );
+
   /// Texto secundario.
   static const textSecondary = Color(0xFF8B94A7);
 
