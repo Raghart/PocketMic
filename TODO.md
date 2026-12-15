@@ -14,7 +14,7 @@
 6. Make the mobile APP emisor more cute.
    - Things to rework:
      - Initial Wifi photo at the desconection state.
-     - Fix the medidor level because the agent thought it was a volumen level time tracker, it should a volume medidor level. Ejm: POOOM, should show big lines.
+     - ~~Fix the medidor level because the agent thought it was a volumen level time tracker, it should a volume medidor level. Ejm: POOOM, should show big lines~~.
      - Find a receiver button feels kinda redundant. Needs a rework.
      - ~~Wifi badge should be a different color to have a more diverse color palette~~.
      - ~~The streaming voice animation should be responding when detecting talk through the APP instead of just a constant boring animation~~.
