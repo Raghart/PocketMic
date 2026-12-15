@@ -28,9 +28,10 @@ class DiscoveryPanel extends StatelessWidget {
     final title = switch (state) {
       EmisorState.searching => 'Looking for a receiver',
       EmisorState.error => errorTitle ?? 'Something went wrong',
-      _ => 'Find a receiver',
+      _ => 'PocketMic',
     };
-    final subtitle = message ?? 'Connect to a computer before streaming.';
+    final tip = message ??
+        'Connect to the nearest receiver on your local Wi-Fi.';
 
     return PanelFrame(
       body: LayoutBuilder(
@@ -68,15 +69,24 @@ class DiscoveryPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
+          Text(
+            'Use your phone as a wireless mic.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: EmisorColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 4),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             child: Text(
-              subtitle,
-              key: ValueKey('subtitle-$subtitle'),
+              tip,
+              key: ValueKey('tip-$tip'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: EmisorColors.textSecondary,
                 height: 1.4,
               ),

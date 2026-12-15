@@ -55,7 +55,7 @@ class _EmisorPageState extends State<EmisorPage> {
           ),
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: const EmisorAppBar(),
+            appBar: _controller.hasReceiver ? const EmisorAppBar() : null,
             body: SafeArea(
               child: Column(
                 children: [

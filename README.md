@@ -71,14 +71,17 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    detiene la transmisión sin abrir la app. Durante una reconexión el texto
    cambia a *Connection lost. Reconnecting…*.
 
-Mientras no hay receptor, la pantalla muestra una tarjeta central con una
-animación Lottie del logo WiFi (el asset `WiFi Connecting.json`, en bucle) y el
-título **Find a receiver** con su detalle. El botón inferior de búsqueda es una
-lupa azul sin texto; el título de la tarjeta ya explica la acción. La tarjeta no
+Mientras no hay receptor, la pantalla no muestra barra superior: una tarjeta
+central con la animación Lottie del logo WiFi (el asset `WiFi Connecting.json`,
+en bucle) y, debajo centrados, el nombre **PocketMic**, su bajada **Use your
+phone as a wireless mic.** y el consejo **Connect to the nearest receiver on
+your local Wi-Fi.** El botón inferior de búsqueda es una píldora azul con una
+lupa y el texto **Find a receiver**. La tarjeta no
 tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
 error. En cuanto hay
-receptor, la tarjeta se funde con un panel con el estado (*Standby*,
+receptor, aparece la barra superior con **PocketMic** y la tarjeta se funde con
+un panel con el estado (*Standby*,
 *Streaming* o *Reconnecting*) y el tiempo de streaming en cuadritos arriba, un
 visualizador del nivel actual del micrófono de borde a borde en el centro y las
 métricas del enlace en cuadritos abajo. El visualizador no guarda historial y

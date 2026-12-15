@@ -32,32 +32,37 @@ class ConnectionAction extends StatelessWidget {
 
     if (!hasReceiver) {
       final connecting = state == EmisorState.searching;
+      final label = connecting ? 'Searching…' : 'Find a receiver';
       return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tooltip(
-                message: connecting ? 'Searching…' : 'Find receiver',
-                child: SizedBox(
-                  width: 68,
-                  height: 68,
-                  child: FilledButton(
-                    onPressed: connecting || isBusy ? null : onConnect,
-                    style: FilledButton.styleFrom(
-                      shape: const CircleBorder(),
-                      backgroundColor: EmisorColors.accentBlue,
-                      foregroundColor: EmisorColors.background,
-                      disabledBackgroundColor: EmisorColors.surfaceRaised,
-                      disabledForegroundColor: EmisorColors.outline,
-                      padding: EdgeInsets.zero,
-                    ),
-                    child: connecting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.search, size: 30),
+              FilledButton(
+                onPressed: connecting || isBusy ? null : onConnect,
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  backgroundColor: EmisorColors.accentBlue,
+                  foregroundColor: EmisorColors.background,
+                  disabledBackgroundColor: EmisorColors.surfaceRaised,
+                  disabledForegroundColor: EmisorColors.outline,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 18,
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (connecting)
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.search, size: 24),
+                    const SizedBox(width: 10),
+                    Text(label),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
