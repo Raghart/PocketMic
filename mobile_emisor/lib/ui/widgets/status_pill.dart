@@ -5,8 +5,8 @@ import '../../theme/emisor_theme.dart';
 
 /// Píldora oscura con un punto de color y una etiqueta de estado.
 ///
-/// La usan el panel de descubrimiento y el panel de streaming para mostrar
-/// estados como *Not connected*, *Searching*, *Standby* o *Streaming*.
+/// La usa el panel de streaming para mostrar estados como *Standby*,
+/// *Streaming* o *Reconnecting*.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,

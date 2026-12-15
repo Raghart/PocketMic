@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 class PanelFrame extends StatelessWidget {
   const PanelFrame({
     super.key,
-    required this.header,
+    this.header,
     required this.body,
     required this.footer,
   });
@@ -20,7 +20,8 @@ class PanelFrame extends StatelessWidget {
   /// pantalla, ya que la pantalla no añade margen horizontal al panel.
   static const double _horizontalInset = 44;
 
-  final Widget header;
+  /// Encabezado opcional; el panel de descubrimiento ya no lo usa.
+  final Widget? header;
   final Widget body;
   final Widget footer;
 
@@ -32,12 +33,13 @@ class PanelFrame extends StatelessWidget {
         padding: const EdgeInsets.only(top: 16, bottom: 24),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: _horizontalInset,
+            if (header != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _horizontalInset,
+                ),
+                child: header,
               ),
-              child: header,
-            ),
             Expanded(child: body),
             Padding(
               padding: const EdgeInsets.symmetric(

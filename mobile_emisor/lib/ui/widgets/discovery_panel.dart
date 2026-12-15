@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/emisor_theme.dart';
 import '../emisor_state.dart';
 import 'panel_frame.dart';
-import 'receiver_radar.dart';
-import 'status_pill.dart';
+import 'wifi_animation.dart';
 
 /// Panel central que se muestra mientras no hay un receptor conectado.
 class DiscoveryPanel extends StatelessWidget {
@@ -26,63 +25,26 @@ class DiscoveryPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final searching = state == EmisorState.searching;
-    final (badge, badgeColor, title, icon, radarColor) = switch (state) {
-      EmisorState.searching => (
-        'Searching',
-        EmisorColors.accent,
-        'Looking for a receiver',
-        Icons.wifi,
-        EmisorColors.accent,
-      ),
-      EmisorState.error => (
-        'Not connected',
-        EmisorColors.error,
-        errorTitle ?? 'Something went wrong',
-        Icons.wifi_off,
-        EmisorColors.error,
-      ),
-      _ => (
-        'Not connected',
-        EmisorColors.outline,
-        'Find a receiver',
-        Icons.wifi,
-        EmisorColors.accent,
-      ),
+    final title = switch (state) {
+      EmisorState.searching => 'Looking for a receiver',
+      EmisorState.error => errorTitle ?? 'Something went wrong',
+      _ => 'Find a receiver',
     };
     final subtitle = message ?? 'Connect to a computer before streaming.';
 
     return PanelFrame(
-      header: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'LOCAL NETWORK',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: EmisorColors.outline,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.4,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          StatusPill(label: badge, color: badgeColor, animate: searching),
-        ],
-      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          // El radar se encoge si el texto del error ocupa más espacio, para
-          // mantener la altura fija del panel sin desbordar.
+          // La animación se encoge si el texto del error ocupa más espacio,
+          // para mantener la altura fija del panel sin desbordar.
           final dimension = math.min(
-            192.0,
+            280.0,
             math.min(constraints.maxWidth, constraints.maxHeight),
           );
           return Center(
             child: SizedBox.square(
               dimension: dimension,
-              child: ReceiverRadar(color: radarColor, icon: icon),
+              child: const WifiAnimation(),
             ),
           );
         },

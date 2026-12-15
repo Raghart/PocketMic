@@ -71,13 +71,13 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    detiene la transmisión sin abrir la app. Durante una reconexión el texto
    cambia a *Connection lost. Reconnecting…*.
 
-Mientras no hay receptor, la pantalla muestra una tarjeta central con un radar:
-etiqueta **LOCAL NETWORK**, una píldora con el estado (*Not connected* o
-*Searching*), el gráfico con anillos y el título **Find a receiver** con su
-detalle. El botón inferior de búsqueda es una lupa azul sin texto; el título de
-la tarjeta ya explica la acción. El radar es siempre estático: como el sondeo en
-la red local suele resolverse al instante, no hay barrido ni ondas que animar. Si
-falla, la tarjeta muestra el título y el mensaje seguros del error. En cuanto hay
+Mientras no hay receptor, la pantalla muestra una tarjeta central con una
+animación Lottie del logo WiFi (el asset `WiFi Connecting.json`, en bucle) y el
+título **Find a receiver** con su detalle. El botón inferior de búsqueda es una
+lupa azul sin texto; el título de la tarjeta ya explica la acción. La tarjeta no
+tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
+redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
+error. En cuanto hay
 receptor, la tarjeta se funde con un panel con el estado (*Standby*,
 *Streaming* o *Reconnecting*) y el tiempo de streaming en cuadritos arriba, un
 visualizador del nivel actual del micrófono de borde a borde en el centro y las
@@ -85,7 +85,7 @@ métricas del enlace en cuadritos abajo. El visualizador no guarda historial y
 usa una onda estilo Siri (`siri_wave`): en reposo o en silencio muestra una
 línea quieta y, cuando se detecta voz, la onda crece y se desplaza según el
 volumen que se está captando en ese momento. Ambas tarjetas comparten la misma altura para que el diseño no salte
-entre estados; el radar se encoge si un mensaje de error necesita más espacio.
+entre estados; la animación se encoge si un mensaje de error necesita más espacio.
 Los mensajes de error son genéricos, accionables y no exponen detalles técnicos;
 el diagnóstico completo queda solo en los logs. Todos los textos de la interfaz
 del emisor están en inglés. El medidor de nivel se calcula en el emisor a partir

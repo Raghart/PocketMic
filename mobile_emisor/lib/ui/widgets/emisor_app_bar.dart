@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/emisor_theme.dart';
 
 /// Barra superior de la pantalla del emisor.
-///
 class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
   const EmisorAppBar({super.key});
 
@@ -56,65 +55,6 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                 duration: const Duration(milliseconds: 450),
                 curve: Curves.easeOutCubic,
               ),
-      actions: const [
-        Padding(
-          padding: EdgeInsets.only(right: 24, left: 4),
-          child: _WifiBadge(),
-        ),
-      ],
     );
-  }
-}
-
-/// Indicador de que la app usa la red WiFi local.
-class _WifiBadge extends StatelessWidget {
-  const _WifiBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: EmisorColors.accentBlue.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: EmisorColors.accentBlue.withValues(alpha: 0.28),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.wifi,
-                size: 14,
-                color: EmisorColors.accentBlue.withValues(alpha: 0.9),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Wi-Fi',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: EmisorColors.accentBlue.withValues(alpha: 0.9),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.1,
-                ),
-              ),
-            ],
-          ),
-        )
-        .animate()
-        .fadeIn(
-          duration: const Duration(milliseconds: 450),
-          delay: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-        )
-        .scale(
-          begin: const Offset(0.92, 0.92),
-          end: const Offset(1, 1),
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutBack,
-        );
   }
 }

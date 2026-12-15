@@ -22,7 +22,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
-| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título **Emisor**, bajada y badge **Wi-Fi**), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde), `DiscoveryPanel` (tarjeta con radar estático), `ReceiverRadar` (retícula, anillos e icono sin animación), `StreamingPanel` (estado y tiempo en cuadritos arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (onda estilo Siri de `siri_wave`: línea quieta en reposo y onda que sigue el nivel mientras hay voz, sin historial), `StatusPill` (píldora de estado compartida) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
+| `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título y bajada, sin badge), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde y con encabezado opcional), `DiscoveryPanel` (tarjeta con la animación Lottie del WiFi y el título/detalle), `WifiAnimation` (Lottie `assets/animations/WiFi Connecting.json` en bucle, con icono estático de respaldo), `StreamingPanel` (estado y tiempo en cuadritos arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (onda estilo Siri de `siri_wave`: línea quieta en reposo y onda que sigue el nivel mientras hay voz, sin historial), `StatusPill` (píldora de estado del panel de streaming) y `ConnectionAction` (botón circular de búsqueda (lupa) o grabación con el pie *Mic off* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
 
 ## Flujo de datos
@@ -70,7 +70,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   Material sueltos en los widgets.
 - **Dependencias de presentación:** `google_fonts` (tipografía),
   `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos),
-  `flutter_svg` (vectores) y `siri_wave` (onda del visualizador de audio). Son
+  `flutter_svg` (vectores), `siri_wave` (onda del visualizador de audio) y
+  `lottie` (animación del logo WiFi). Son
   solo herramientas de UI: no deben introducir
   lógica de conexión ni de audio. `google_fonts` descarga las fuentes la
   primera vez; si la app debe funcionar sin red, empaqueta los `.ttf` como
@@ -115,9 +116,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Estado de UI:** `EmisorState` define `disconnected` / `searching` /
   `connected` / `streaming` / `reconnecting` / `error`. Mientras no hay receptor
   (`disconnected`, `searching` y `error`) se muestra `DiscoveryPanel`, la
-  tarjeta con el radar del diseño de Figma. `ReceiverRadar` es estático: como el
-  sondeo en la red local suele resolverse al instante, no tiene barrido ni ondas
-  aunque `state` sea `searching`. Cuando hay receptor
+  tarjeta con la animación Lottie del WiFi (`WifiAnimation`, en bucle) y el
+  título/detalle. El panel ya no tiene encabezado: sin etiqueta **LOCAL
+  NETWORK** ni píldora de estado, porque el título y el botón inferior ya
+  explican la acción. Cuando hay receptor
   (`connected`, `streaming` y `reconnecting`) se muestra `StreamingPanel`, que
   agrupa la información en cuadritos: arriba el estado (*Standby*, *Streaming* o
   *Reconnecting*) y el tiempo; en el centro `AudioVisualizer`, el nivel actual
@@ -125,19 +127,20 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   paneles usan `PanelFrame`, que fija una altura común (`PanelFrame.height`)
   para que la tarjeta no cambie de tamaño al pasar de desconectado a conectado
   y no pinta fondo ni borde (es transparente sobre el degradado de la
-  pantalla); el cuerpo flexible (radar o visualizador) absorbe la diferencia de
-  contenido. El encabezado y el pie conservan su margen horizontal dentro de
-  `PanelFrame`, pero el cuerpo ocupa todo el ancho y la pantalla no añade
-  margen lateral, así el visualizador llega a los bordes. La onda solo se
-  anima con voz durante `streaming`; en reposo, silencio, Standby y Reconnecting
-  queda una línea quieta; la
-  píldora de estado vive en `StatusPill` y la comparten ambos paneles. `EmisorPage` cruza ambos paneles con un
-  `AnimatedSwitcher` (fundido y deslizamiento sutil) para que el paso de
-  desconectado a conectado no sea brusco. `isBusy` deshabilita botones durante
-  operaciones asíncronas. Al pasar a `error` se olvida el receptor y el botón
-  vuelve a ser el botón circular de búsqueda (lupa) para reintentar. Durante `reconnecting` el
-  botón de grabar queda deshabilitado y el pequeño botón **Close connection**
-  sigue visible a su izquierda para cancelar la reconexión.
+  pantalla); el encabezado es opcional y el cuerpo flexible (animación o
+  visualizador) absorbe la diferencia de contenido. El encabezado y el pie
+  conservan su margen horizontal dentro de `PanelFrame`, pero el cuerpo ocupa
+  todo el ancho y la pantalla no añade margen lateral, así el visualizador
+  llega a los bordes. La onda solo se anima con voz durante `streaming`; en
+  reposo, silencio, Standby y Reconnecting queda una línea quieta; la píldora
+  de estado vive en `StatusPill` y solo la usa `StreamingPanel`. `EmisorPage`
+  cruza ambos paneles con un `AnimatedSwitcher` (fundido y deslizamiento sutil)
+  para que el paso de desconectado a conectado no sea brusco. `isBusy`
+  deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
+  olvida el receptor y el botón vuelve a ser el botón circular de búsqueda
+  (lupa) para reintentar. Durante `reconnecting` el botón de grabar queda
+  deshabilitado y el pequeño botón **Close connection** sigue visible a su
+  izquierda para cancelar la reconexión.
 - **Tiempo de streaming:** `StreamingPanel` se muestra cuando hay receptor
   (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva
   `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
