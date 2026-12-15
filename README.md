@@ -55,8 +55,8 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 
 1. El usuario pulsa el botón circular de búsqueda (solo lupa). La app envía el
    sondeo `CSPKPING` por broadcast UDP al puerto `5005` y espera `CSPKPONG`.
-2. Si algún receptor responde, se guarda su IP y la tarjeta de estado lo
-   muestra; el botón inferior pasa a ser el botón circular de **record**.
+2. Si algún receptor responde, se guarda su IP y aparece el panel de streaming;
+   el botón inferior pasa a ser el botón circular de **record**.
 3. Una pulsación empieza a enviar audio por UDP a ese receptor; otra lo detiene.
 4. Si el receptor deja de responder al sondeo periódico, el emisor pasa a
    *Reconnecting* y vuelve a buscar al receptor automáticamente. Cuando lo
@@ -81,10 +81,9 @@ tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
 error. En cuanto hay
 receptor, aparece la barra superior con **PocketMic** y la tarjeta se funde con
-un panel con el estado (*Standby*,
-*Streaming* o *Reconnecting*) y el tiempo de streaming en cuadritos arriba, un
-visualizador del nivel actual del micrófono de borde a borde en el centro y las
-métricas del enlace en cuadritos abajo. El visualizador no guarda historial y
+un panel con el tiempo de streaming en números grandes arriba, un visualizador
+del nivel actual del micrófono de borde a borde en el centro y las métricas del
+enlace en cuadritos abajo. El visualizador no guarda historial y
 usa una onda estilo Siri (`siri_wave`): en reposo o en silencio muestra una
 línea quieta y, cuando se detecta voz, la onda crece y se desplaza según el
 volumen que se está captando en ese momento. Ambas tarjetas comparten la misma altura para que el diseño no salte
@@ -95,9 +94,9 @@ del emisor están en inglés. El medidor de nivel se calcula en el emisor a part
 del mismo PCM antes de empaquetarlo, así que no añade campos ni cambia el
 protocolo UDP.
 
-En cuanto hay receptor, el panel muestra el tiempo de streaming en `0:00`; al
-empezar a transmitir el contador avanza cada segundo (`m:ss`, o `h:mm:ss` al
-pasar de una hora). Si se pierde la conexión, el tiempo se pausa durante
+En cuanto hay receptor, el panel muestra el tiempo de streaming en números
+grandes (`0:00`); al empezar a transmitir el contador avanza cada segundo
+(`m:ss`, o `h:mm:ss` al pasar de una hora). Si se pierde la conexión, el tiempo se pausa durante
 *Reconnecting* y se reanuda desde el mismo valor al recuperar el receptor. Al
 detener la transmisión vuelve a `0:00`.
 

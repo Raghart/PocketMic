@@ -29,6 +29,10 @@ abstract final class EmisorColors {
   /// Acento azul para la red y acciones secundarias.
   static const accentBlue = Color(0xFF8AB4FF);
 
+  /// Color del botón de grabación en reposo; violeta claro que armoniza con
+  /// el degradado morado y negro del fondo.
+  static const record = Color(0xFFB794F6);
+
   /// Texto principal.
   static const textPrimary = Color(0xFFF5F7FA);
 

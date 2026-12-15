@@ -113,7 +113,7 @@ class ConnectionAction extends StatelessWidget {
                   shape: const CircleBorder(),
                   backgroundColor: isRecording
                       ? EmisorColors.error
-                      : EmisorColors.accent,
+                      : EmisorColors.record,
                   foregroundColor: EmisorColors.background,
                 ),
                 child: Icon(isRecording ? Icons.stop : Icons.mic, size: 40),

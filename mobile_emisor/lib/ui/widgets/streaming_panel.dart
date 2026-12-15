@@ -7,9 +7,8 @@ import '../emisor_state.dart';
 import '../streaming_time.dart';
 import 'audio_visualizer.dart';
 import 'panel_frame.dart';
-import 'status_pill.dart';
 
-/// Panel central mientras hay un receptor: estado y tiempo arriba,
+/// Panel central mientras hay un receptor: tiempo de streaming grande arriba,
 /// visualizador de audio a todo el ancho y métricas del enlace abajo.
 class StreamingPanel extends StatelessWidget {
   const StreamingPanel({
@@ -34,64 +33,30 @@ class StreamingPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (label, pillColor, visualColor, isActive) = switch (state) {
-      EmisorState.streaming => (
-        'Streaming',
-        EmisorColors.accent,
-        EmisorColors.accent,
-        true,
-      ),
-      EmisorState.reconnecting => (
-        'Reconnecting',
-        EmisorColors.warning,
-        EmisorColors.warning,
-        false,
-      ),
-      _ => ('Standby', EmisorColors.accent, EmisorColors.accent, false),
+    final (visualColor, isActive) = switch (state) {
+      EmisorState.streaming => (EmisorColors.accent, true),
+      EmisorState.reconnecting => (EmisorColors.warning, false),
+      _ => (EmisorColors.accent, false),
     };
     final metrics = state == EmisorState.streaming ? linkMetrics : null;
 
     return PanelFrame(
-      header: Row(
-        children: [
-          Expanded(
-            child: _InfoCard(
-              label: 'STATUS',
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: StatusPill(
-                    label: label,
-                    color: pillColor,
-                    animate: isActive,
-                  ),
-                ),
-              ),
+      header: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            formatStreamingDuration(elapsed),
+            maxLines: 1,
+            style: theme.textTheme.displayMedium?.copyWith(
+              color: EmisorColors.accentBlue,
+              fontSize: 56,
+              height: 1,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              letterSpacing: 1.5,
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _InfoCard(
-              label: 'STREAMING TIME',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  formatStreamingDuration(elapsed),
-                  maxLines: 1,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: EmisorColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
       body: Center(
         child: AudioVisualizer(
@@ -167,7 +132,7 @@ class _LinkMetricsRow extends StatelessWidget {
       LinkQuality.good => ('Good', EmisorColors.accent),
       LinkQuality.fair => ('Fair', EmisorColors.warning),
       LinkQuality.poor => ('Poor', EmisorColors.error),
-      null => ('—', EmisorColors.outline),
+      null => ('—', EmisorColors.textPrimary),
     };
 
     return Row(
