@@ -64,7 +64,7 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 4. Si el receptor deja de responder al sondeo periódico, el emisor pasa a
    *Reconnecting* y vuelve a buscar al receptor automáticamente. Cuando lo
    encuentra, reanuda el envío sin que el usuario haga nada.
-5. Mientras hay conexión (o se está reconectando), un pequeño botón de
+5. Mientras hay conexión (o se está reconectando), un pequeño botón rojo de
    **Close connection** aparece abajo, a la izquierda del botón de grabar. Al
    pulsarlo se cancela la reconexión, se detiene la transmisión y se vuelve al
    estado inicial.
@@ -78,7 +78,7 @@ Mientras no hay receptor, la pantalla no muestra barra superior: una tarjeta
 central con la animación Lottie del logo WiFi (el asset `WiFi Connecting.json`,
 en bucle) y, debajo centrados, el nombre **PocketMic**, su bajada **Use your
 phone as a wireless mic.** y el consejo **Connect to the nearest receiver on
-your local Wi-Fi.** El botón inferior de búsqueda es una píldora violeta con una
+your local Wi-Fi.** El botón inferior de búsqueda es una píldora azul con una
 lupa y el texto **Find a receiver**. La tarjeta no
 tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del

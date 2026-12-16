@@ -28,8 +28,16 @@ abstract final class EmisorColors {
   /// Acento lima del diseño (botón principal y estados activos).
   static const accent = Color(0xFFD8FC76);
 
-  /// Acento azul para la red y acciones secundarias.
+  /// Acento azul para la red, el botón **Find a receiver** y acciones
+  /// secundarias: guía la búsqueda de conexión sin competir con el morado.
   static const accentBlue = Color(0xFF8AB4FF);
+
+  /// Rojo de salida para **Close connection**: color cálido que avisa de que
+  /// la acción abandona la conexión/app, distinto del azul de buscar.
+  static const danger = Color(0xFFFF7E8F);
+
+  /// Fondo tenue teñido del rojo de salida para el botón de desconexión.
+  static const dangerSurface = Color(0xFF3A1B2E);
 
   /// Color del botón de grabación en reposo; violeta claro que armoniza con
   /// el degradado morado y negro del fondo.

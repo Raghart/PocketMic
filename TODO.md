@@ -20,6 +20,7 @@
      - ~~The streaming voice animation should be responding when detecting talk through the APP instead of just a constant boring animation~~.
      - ~~El color de la linea de Quality en la pantalla de conexion deberia ser blanca pero esta en un tono como gris apagado~~.
      - El icono de desconexion tiene un icono plano y poco entendible, necesita otro icono.
+     - The button to start recording could use some improvements.
      - ~~The APP could use some different colors to bring more diversity~~. 
 7. Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows.
 8. Un APK de release en GitHub Releases.

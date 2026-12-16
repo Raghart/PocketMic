@@ -41,7 +41,7 @@ class ConnectionAction extends StatelessWidget {
                 onPressed: connecting || isBusy ? null : onConnect,
                 style: FilledButton.styleFrom(
                   shape: const StadiumBorder(),
-                  backgroundColor: EmisorColors.record,
+                  backgroundColor: EmisorColors.accentBlue,
                   foregroundColor: EmisorColors.background,
                   disabledBackgroundColor: EmisorColors.surfaceRaised,
                   disabledForegroundColor: EmisorColors.outline,
@@ -146,11 +146,15 @@ class _DisconnectButton extends StatelessWidget {
         fixedSize: const Size(40, 40),
         minimumSize: const Size(40, 40),
         padding: EdgeInsets.zero,
-        foregroundColor: EmisorColors.record,
+        foregroundColor: EmisorColors.danger,
         disabledForegroundColor: EmisorColors.outline,
-        backgroundColor: EmisorColors.surfaceRaised,
+        backgroundColor: EmisorColors.dangerSurface,
         disabledBackgroundColor: EmisorColors.surface,
-        side: const BorderSide(color: EmisorColors.border),
+        side: BorderSide(
+          color: onPressed == null
+              ? EmisorColors.border
+              : EmisorColors.danger.withValues(alpha: 0.45),
+        ),
       ),
     );
   }
