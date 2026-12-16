@@ -262,7 +262,7 @@ class _RecordButtonState extends State<_RecordButton>
                           : LucideIcons.mic,
                       size: 40,
                       color: enabled
-                          ? EmisorColors.background
+                          ? EmisorColors.textPrimary
                           : EmisorColors.outline,
                     ),
                   ),

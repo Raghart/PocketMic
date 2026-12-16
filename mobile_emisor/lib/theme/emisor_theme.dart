@@ -43,12 +43,12 @@ abstract final class EmisorColors {
   /// el degradado morado y negro del fondo.
   static const record = Color(0xFFB794F6);
 
-  /// Degradado del botón de grabación en reposo: lavanda luminoso que cae a
-  /// violeta, con el brillo cálido del mockup.
+  /// Degradado del botón de grabación en reposo: violeta profundo y elegante
+  /// que cae a ciruela, con contraste suficiente para el icono blanco.
   static const recordGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFE0CCFF), Color(0xFF9D74E8)],
+    colors: [Color(0xFF8B5CF6), Color(0xFF5A2CA8)],
   );
 
   /// Degradado del botón mientras graba: rojo vivo que invita a detener.
