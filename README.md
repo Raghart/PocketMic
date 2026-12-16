@@ -79,7 +79,9 @@ central con la animación Lottie del logo WiFi (el asset `WiFi Connecting.json`,
 en bucle) y, debajo centrados, el nombre **PocketMic**, su bajada **Use your
 phone as a wireless mic.** y el consejo **Connect to the nearest receiver on
 your local Wi-Fi.** El botón inferior de búsqueda es una píldora azul con una
-lupa y el texto **Find a receiver**. La tarjeta no
+lupa de Lucide y el texto **Find a receiver**. El botón circular de grabar
+usa un degradado violeta con halo pulsante y el icono de micrófono de Lucide
+(cuadrado al detener). La tarjeta no
 tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
 error, con el detalle en rojo para que resalte; el aviso de receptor no

@@ -60,7 +60,7 @@ class ConnectionAction extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     else
-                      const Icon(Icons.search, size: 24),
+                      const Icon(LucideIcons.search, size: 24),
                     const SizedBox(width: 10),
                     Text(label),
                   ],
@@ -107,25 +107,171 @@ class ConnectionAction extends StatelessWidget {
           children: [
             _DisconnectButton(onPressed: isBusy ? null : onCloseConnection),
             const SizedBox(width: 16),
-            SizedBox(
-              width: 96,
-              height: 96,
-              child: FilledButton(
-                onPressed: isBusy || reconnecting ? null : onToggleRecording,
-                style: FilledButton.styleFrom(
-                  shape: const CircleBorder(),
-                  backgroundColor: isRecording
-                      ? EmisorColors.error
-                      : EmisorColors.record,
-                  foregroundColor: EmisorColors.background,
-                ),
-                child: Icon(isRecording ? Icons.stop : Icons.mic, size: 40),
-              ),
+            _RecordButton(
+              isRecording: isRecording,
+              onPressed: isBusy || reconnecting ? null : onToggleRecording,
             ),
             const SizedBox(width: 56),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Botón circular de grabación con degradado, halo pulsante y respuesta al
+/// pulsar, para invitar a iniciar o detener la transmisión.
+class _RecordButton extends StatefulWidget {
+  const _RecordButton({
+    required this.isRecording,
+    required this.onPressed,
+  });
+
+  final bool isRecording;
+  final VoidCallback? onPressed;
+
+  @override
+  State<_RecordButton> createState() => _RecordButtonState();
+}
+
+class _RecordButtonState extends State<_RecordButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _updatePulse();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RecordButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.onPressed != widget.onPressed ||
+        oldWidget.isRecording != widget.isRecording) {
+      _updatePulse();
+    }
+  }
+
+  void _updatePulse() {
+    if (widget.onPressed == null) {
+      _pulse
+        ..stop()
+        ..value = 0;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final gradient = widget.isRecording
+        ? EmisorColors.recordingGradient
+        : EmisorColors.recordGradient;
+    final glow = widget.isRecording ? EmisorColors.error : EmisorColors.record;
+    const size = 96.0;
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          if (enabled)
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, child) {
+                final t = Curves.easeOut.transform(_pulse.value);
+                return Opacity(
+                  opacity: (1 - t) * 0.55,
+                  child: Transform.scale(
+                    scale: 1 + t * 0.28,
+                    child: child,
+                  ),
+                );
+              },
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: glow, width: 2),
+                ),
+              ),
+            ),
+          AnimatedScale(
+            scale: _pressed && enabled ? 0.94 : 1,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: AnimatedContainer(
+              width: size,
+              height: size,
+              duration: const Duration(milliseconds: 220),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: enabled
+                    ? gradient
+                    : const LinearGradient(
+                        colors: [
+                          EmisorColors.surfaceRaised,
+                          EmisorColors.surface,
+                        ],
+                      ),
+                boxShadow: enabled
+                    ? [
+                        BoxShadow(
+                          color: glow.withValues(alpha: 0.45),
+                          blurRadius: 28,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: widget.onPressed,
+                  onHighlightChanged: (highlighted) {
+                    if (_pressed != highlighted) {
+                      setState(() => _pressed = highlighted);
+                    }
+                  },
+                  customBorder: const CircleBorder(),
+                  splashColor: EmisorColors.textPrimary.withValues(alpha: 0.18),
+                  highlightColor: EmisorColors.textPrimary.withValues(
+                    alpha: 0.08,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      widget.isRecording
+                          ? LucideIcons.square
+                          : LucideIcons.mic,
+                      size: 40,
+                      color: enabled
+                          ? EmisorColors.background
+                          : EmisorColors.outline,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
