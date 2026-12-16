@@ -13,3 +13,7 @@ String formatStreamingDuration(Duration duration) {
   }
   return '$minutes:$paddedSeconds';
 }
+
+/// Texto de la notificación permanente durante el streaming.
+String formatStreamingNotification(Duration duration) =>
+    'Streaming to local receiver (${formatStreamingDuration(duration)})';

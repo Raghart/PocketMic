@@ -7,6 +7,7 @@ import '../audio/udp_audio_sender.dart';
 import '../background/foreground_task_service.dart';
 import 'emisor_error.dart';
 import 'emisor_state.dart';
+import 'streaming_time.dart';
 
 /// Lógica de conexión y grabación del emisor.
 ///
@@ -25,9 +26,6 @@ class EmisorController extends ChangeNotifier {
     );
     _linkMetricsSubscription = _sender.linkMetrics.listen(_onLinkMetrics);
     _audioLevelSubscription = _sender.audioLevel.listen(_onAudioLevel);
-    _stopRequestsSubscription = _foregroundTask.stopRequests.listen(
-      (_) => unawaited(closeConnection()),
-    );
   }
 
   final AudioUdpSender _sender;
@@ -36,7 +34,6 @@ class EmisorController extends ChangeNotifier {
   StreamSubscription<void>? _connectionLostSubscription;
   StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
   StreamSubscription<double>? _audioLevelSubscription;
-  StreamSubscription<void>? _stopRequestsSubscription;
   Timer? _streamingTicker;
   final Stopwatch _streamingStopwatch = Stopwatch();
   final ValueNotifier<double> _audioLevel = ValueNotifier<double>(0);
@@ -160,14 +157,14 @@ class EmisorController extends ChangeNotifier {
         if (_disposed) {
           return;
         }
+        _state = EmisorState.streaming;
+        _startStreamingClock(reset: true);
         final serviceWarning = await _foregroundTask.start(
-          receiverLabel: receiver.label,
+          message: _notificationText(),
         );
         if (_disposed) {
           return;
         }
-        _state = EmisorState.streaming;
-        _startStreamingClock(reset: true);
         _statusMessage = 'Sending audio to ${receiver.label}';
         _statusIsError = false;
         _alertMessage = serviceWarning;
@@ -312,7 +309,7 @@ class EmisorController extends ChangeNotifier {
         _statusMessage = 'Sending audio to ${receiver.label}';
         _statusIsError = false;
         _notify();
-        await _foregroundTask.update(receiverLabel: receiver.label);
+        await _foregroundTask.update(message: _notificationText());
         return;
       }
 
@@ -344,9 +341,15 @@ class EmisorController extends ChangeNotifier {
     _streamingStopwatch.start();
     _streamingTicker ??= Timer.periodic(
       const Duration(seconds: 1),
-      (_) => _notify(),
+      (_) {
+        _notify();
+        unawaited(_foregroundTask.update(message: _notificationText()));
+      },
     );
   }
+
+  String _notificationText() =>
+      formatStreamingNotification(_streamingStopwatch.elapsed);
 
   void _pauseStreamingClock() {
     _streamingStopwatch.stop();
@@ -402,7 +405,6 @@ class EmisorController extends ChangeNotifier {
     _connectionLostSubscription?.cancel();
     _linkMetricsSubscription?.cancel();
     _audioLevelSubscription?.cancel();
-    _stopRequestsSubscription?.cancel();
     _audioLevel.dispose();
     _sender.dispose();
     unawaited(_foregroundTask.dispose());

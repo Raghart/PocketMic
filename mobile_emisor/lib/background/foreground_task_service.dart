@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +9,7 @@ import 'streaming_task_handler.dart';
 /// apagada y muestra una notificación permanente mientras se transmite.
 ///
 /// El trabajo de audio sigue en el isolate principal; este servicio solo evita
-/// que Android suspenda el proceso y ofrece un botón "Stop" en la notificación.
+/// que Android suspenda el proceso y actualiza el mensaje de la notificación.
 class ForegroundTaskService {
   ForegroundTaskService() {
     FlutterForegroundTask.init(
@@ -33,8 +32,6 @@ class ForegroundTaskService {
         stopWithTask: false,
       ),
     );
-    FlutterForegroundTask.initCommunicationPort();
-    FlutterForegroundTask.addTaskDataCallback(_onTaskData);
   }
 
   static const String _channelId = 'microphone_streaming';
@@ -46,25 +43,20 @@ class ForegroundTaskService {
       'Could not start the background microphone service. Audio may stop '
       'when the screen is off.';
 
-  final StreamController<void> _stopRequests =
-      StreamController<void>.broadcast();
   bool _running = false;
   bool _disposed = false;
-
-  /// Se emite cuando el usuario pulsa "Stop" en la notificación.
-  Stream<void> get stopRequests => _stopRequests.stream;
 
   /// Arranca el servicio si aún no está activo.
   ///
   /// Devuelve un aviso para la UI si no se pudo mostrar la notificación o si
   /// el servicio no arrancó. La captura y el envío siguen siendo responsabilidad
   /// del llamador; un fallo del servicio no detiene la transmisión.
-  Future<String?> start({required String receiverLabel}) async {
+  Future<String?> start({required String message}) async {
     if (_disposed) {
       return null;
     }
     if (_running) {
-      await update(receiverLabel: receiverLabel);
+      await update(message: message);
       return null;
     }
 
@@ -81,11 +73,8 @@ class ForegroundTaskService {
       result = await FlutterForegroundTask.startService(
         serviceId: _serviceId,
         serviceTypes: const [ForegroundServiceTypes.microphone],
-        notificationTitle: 'Microphone active',
-        notificationText: _streamingText(receiverLabel),
-        notificationButtons: const [
-          NotificationButton(id: stopStreamingButtonId, text: 'Stop'),
-        ],
+        notificationTitle: 'PocketMic',
+        notificationText: message,
         callback: startStreamingTask,
       );
     } on Exception catch (error) {
@@ -103,11 +92,11 @@ class ForegroundTaskService {
   }
 
   /// Actualiza el texto de la notificación con el estado actual.
-  Future<void> update({required String receiverLabel}) async {
+  Future<void> update({required String message}) async {
     if (!_running || _disposed) {
       return;
     }
-    await _updateNotification(_streamingText(receiverLabel));
+    await _updateNotification(message);
   }
 
   /// Cambia la notificación al estado de reconexión.
@@ -135,16 +124,14 @@ class ForegroundTaskService {
     }
   }
 
-  /// Detiene el servicio y libera el puerto de comunicación del plugin.
+  /// Detiene el servicio y marca el objeto como no reutilizable.
   Future<void> dispose() async {
     if (_disposed) {
       return;
     }
     _disposed = true;
 
-    FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
     await stop();
-    await _stopRequests.close();
   }
 
   Future<String?> _ensureNotificationPermission() async {
@@ -170,7 +157,7 @@ class ForegroundTaskService {
   Future<void> _updateNotification(String text) async {
     try {
       final result = await FlutterForegroundTask.updateService(
-        notificationTitle: 'Microphone active',
+        notificationTitle: 'PocketMic',
         notificationText: text,
       );
       if (result is ServiceRequestFailure) {
@@ -183,13 +170,4 @@ class ForegroundTaskService {
       debugPrint('Could not update the foreground notification: $error');
     }
   }
-
-  void _onTaskData(Object data) {
-    if (data == stopStreamingMessage && !_stopRequests.isClosed) {
-      _stopRequests.add(null);
-    }
-  }
-
-  String _streamingText(String receiverLabel) =>
-      'Streaming audio to $receiverLabel';
 }

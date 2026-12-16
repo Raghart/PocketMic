@@ -33,4 +33,19 @@ void main() {
       );
     });
   });
+
+  group('formatStreamingNotification', () {
+    test('incluye el mensaje y el tiempo formateado', () {
+      expect(
+        formatStreamingNotification(const Duration(seconds: 32)),
+        'Streaming to local receiver (0:32).',
+      );
+      expect(
+        formatStreamingNotification(
+          const Duration(hours: 1, minutes: 2, seconds: 3),
+        ),
+        'Streaming to local receiver (1:02:03).',
+      );
+    });
+  });
 }

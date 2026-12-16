@@ -15,13 +15,13 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `audio/link_metrics.dart` | `AudioLinkMetrics` y `LinkMetricsTracker`: latencia, pérdida y calidad del enlace a partir del latido. |
 | `audio/audio_error.dart` | `AudioSenderErrorKind` y `AudioSenderException`: categorías internas de error (permiso, micrófono, red, captura) con el detalle técnico solo para diagnóstico. |
 | `audio/udp_audio_sender.dart` | `discoverReceiver()` por broadcast y `AudioUdpSender` (captura + socket + envío + latido + métricas + nivel de audio). |
-| `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin, arranca/actualiza/detiene la notificación y expone las pulsaciones del botón **Stop**. |
-| `background/streaming_task_handler.dart` | `TaskHandler` del servicio y punto de entrada del isolate de la notificación; reenvía **Stop** al isolate principal. |
+| `background/foreground_task_service.dart` | Servicio en primer plano: inicializa el plugin y arranca/actualiza/detiene la notificación con el mensaje de streaming. |
+| `background/streaming_task_handler.dart` | `TaskHandler` mínimo del servicio y punto de entrada del isolate de la notificación; no tiene lógica de botones. |
 | `ui/emisor_page.dart` | Composición de la pantalla: observa al controlador y arma los widgets. Sin lógica de conexión. |
 | `ui/emisor_controller.dart` | `EmisorController`: estado de conexión/grabación, acciones (`connect`, `toggleRecording`, `closeConnection`), avisos de error y bucle de reconexión. |
 | `ui/emisor_error.dart` | `EmisorError` y `emisorErrorForSender()`: traducen errores internos a títulos y mensajes seguros en inglés, sin detalles técnicos. |
 | `ui/emisor_state.dart` | `EmisorState` (`disconnected` / `searching` / `connected` / `streaming` / `reconnecting` / `error`), compartido por controlador y widgets. |
-| `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
+| `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`; `formatStreamingNotification()` arma el texto de la notificación. |
 | `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título y bajada, sin badge; solo se muestra cuando hay receptor; el título **PocketMic** comparte el degradado `titleGradient`), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde y con encabezado opcional), `DiscoveryPanel` (tarjeta con la animación Lottie del WiFi y debajo, centrados, el título/bajada de la app y el consejo o detalle de estado), `WifiAnimation` (Lottie `assets/animations/WiFi Connecting.json` en bucle, con icono estático de respaldo), `StreamingPanel` (tiempo de streaming en números grandes arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (onda estilo Siri de `siri_wave`: línea quieta en reposo y onda que sigue el nivel mientras hay voz, sin historial) y `ConnectionAction` (botón píldora **Find a receiver** con lupa de Lucide o botón circular de grabación con degradado, halo pulsante y respuesta al pulsar, iconos de Lucide (`mic`/`square`), con el pie *Tap to record/stop* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. Semántica de color: azul (`accentBlue`) para buscar conectar, morado (`record`) para grabar y rojo de salida (`danger`/`dangerSurface`) para **Close connection**. |
 | `theme/emisor_typography.dart` | Tipografía con tres familias de `google_fonts`: Space Grotesk para títulos/encabezados, Barlow Condensed para el cronómetro y Manrope para texto de apoyo, botones y etiquetas. |
@@ -42,10 +42,10 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    es la dirección devuelta por el descubrimiento.
 4. Cuando el envío arranca, `EmisorController` pide a `ForegroundTaskService`
    que inicie el servicio en primer plano con tipo `microphone` y una
-   notificación permanente (*Microphone active*). Si Android deniega las
-   notificaciones o el servicio no arranca, `EmisorController` guarda el aviso
-   en `alertMessage` y la pantalla lo muestra en rojo bajo el panel, pero la
-   transmisión continúa.
+   notificación permanente (*Streaming to local receiver (0:32).*). Si Android
+   deniega las notificaciones o el servicio no arranca, `EmisorController`
+   guarda el aviso en `alertMessage` y la pantalla lo muestra en rojo bajo el
+   panel, pero la transmisión continúa.
 5. Cada trozo del stream calcula su nivel de volumen (`AudioLevelMeter`, RMS a
    dBFS y suavizado) y lo publica en `AudioUdpSender.audioLevel`; el controlador
    lo reexpone como `audioLevel` para la UI. Después el trozo entra en
@@ -63,8 +63,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    `closeConnection()` y `dispose()` cancelan ese bucle y detienen el servicio.
 8. `stop()` cancela el latido y las suscripciones, detiene el grabador, cierra
    el socket y descarta el resto incompleto. `dispose()` además libera el
-   grabador. El botón **Stop** de la notificación llega por
-   `ForegroundTaskService.stopRequests` y ejecuta `closeConnection()`.
+   grabador. La transmisión se detiene solo desde la app; la notificación no
+   tiene botones.
 
 ## Convenciones y puntos delicados del emisor
 
@@ -109,13 +109,15 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   no deben dejar `isBusy` bloqueado ni pisar el estado que provocó el usuario;
   se registran en el log y la UI vuelve a un estado utilizable.
 - **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela sus
-  suscripciones (errores, caída de conexión y botón Stop), libera el sender y
-  detiene el servicio en primer plano; `EmisorPage` solo crea y libera el
+  suscripciones (errores, caída de conexión y nivel de audio), libera el sender
+  y detiene el servicio en primer plano; `EmisorPage` solo crea y libera el
   controlador. El controlador ignora los `await` que terminan tras `dispose()`.
 - **Servicio en primer plano:** el audio y el socket siguen en el isolate
-  principal; `StreamingTaskHandler` solo mantiene el servicio y reenvía el botón
-  **Stop** por `FlutterForegroundTask.sendDataToMain`. No muevas la captura al
-  `TaskHandler`: duplicaría el estado del envío. `stopWithTask` debe quedar en
+  principal; `StreamingTaskHandler` solo mantiene el servicio, sin botones ni
+  canal de comunicación con el isolate principal. La notificación muestra
+  `Streaming to local receiver (m:ss).` (o `h:mm:ss`) y el ticker del cronómetro
+  la actualiza cada segundo con el mismo tiempo que la pantalla. No muevas la
+  captura al `TaskHandler`: duplicaría el estado del envío. `stopWithTask` debe quedar en
   `false` (también en `AndroidManifest.xml`): al bloquear la pantalla Android
   pausa la Activity y el servicio se detendría, cortando el audio. Con `false`
   el servicio y la notificación siguen activos hasta que el usuario detiene la
@@ -165,7 +167,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
   0:00 al arrancar el streaming, se pausa en `reconnecting` y se reanuda al
   recuperar el receptor sin perder lo acumulado. Stop, Close connection, error y
-  `dispose()` lo reinician a cero. El formateo vive en `ui/streaming_time.dart`.
+  `dispose()` lo reinician a cero. El ticker también actualiza la notificación
+  con `formatStreamingNotification()`, así que ambos tiempos coinciden. El
+  formateo vive en `ui/streaming_time.dart`.
 - **Métricas del enlace:** el cálculo sigue activo en `LinkMetricsTracker` y
   `EmisorController` expone `linkMetrics`; `StreamingPanel` las muestra en una
   fila compacta (latencia, pérdida y calidad) solo durante `streaming`; en

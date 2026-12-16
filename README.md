@@ -36,7 +36,7 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
   - **Envío por UDP:** se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
   - **Comprobación de disponibilidad:** como UDP no tiene conexión, el emisor envía `CSPKPING` por broadcast y espera `CSPKPONG` con un timeout antes de empezar. La respuesta identifica al receptor y aporta su IP. El receptor responde ese sondeo desde el mismo puerto de escucha.
   - **Detección de caídas y reconexión:** mientras transmite, el emisor repite `CSPKPING` cada segundo por el mismo socket de audio. Si pasan 3 s sin `CSPKPONG` (por ejemplo, al perderse el WiFi), detiene el envío, pasa a estado *Reconnecting* y reintenta el descubrimiento periódicamente hasta recuperar al receptor, sin intervención del usuario.
-  - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada. Se inicia al empezar a transmitir y muestra un aviso permanente con un botón **Stop**; el servicio se detiene al parar el envío, cerrar la conexión o producirse un error.
+  - **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada. Se inicia al empezar a transmitir y muestra un aviso permanente con el tiempo de streaming (`Streaming to local receiver (0:32).`), sincronizado con el cronómetro de la pantalla; el servicio se detiene al parar el envío, cerrar la conexión o producirse un error.
 - **Receptor en Python 3.12 (Windows).** Usa [`sounddevice`](https://python-sounddevice.readthedocs.io/) para reproducir en las salidas de Windows y la API de voz SAPI (vía PowerShell) para sintetizar texto. Se eligió Python por ser más directo y sencillo de ejecutar, sin necesidad de .NET.
   - **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual.
   - Si VB-CABLE no está instalado, deshabilitado o no puede reproducir audio, el receptor falla con un error explícito en lugar de usar otra salida.
@@ -69,10 +69,10 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
    pulsarlo se cancela la reconexión, se detiene la transmisión y se vuelve al
    estado inicial.
 6. Mientras se transmite, un servicio en primer plano mantiene la captura
-   activa con la pantalla apagada. La notificación permanente **Microphone
-   active** indica que se está recopilando audio y ofrece un botón **Stop** que
-   detiene la transmisión sin abrir la app. Durante una reconexión el texto
-   cambia a *Connection lost. Reconnecting…*.
+   activa con la pantalla apagada. La notificación permanente muestra
+   `Streaming to local receiver (0:32).` con el mismo tiempo de streaming que
+   la pantalla, sin botones adicionales. Durante una reconexión el texto cambia
+   a *Connection lost. Reconnecting…*.
 
 Mientras no hay receptor, la pantalla no muestra barra superior: una tarjeta
 central con la animación Lottie del logo WiFi (el asset `WiFi Connecting.json`,
@@ -144,13 +144,14 @@ La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
   comprobar la conexión con un sondeo periódico.
 - `background/foreground_task_service.dart`: inicia, actualiza y detiene el
   servicio en primer plano y su notificación.
-- `background/streaming_task_handler.dart`: `TaskHandler` del servicio; reenvía
-  al isolate principal la pulsación del botón **Stop** de la notificación.
+- `background/streaming_task_handler.dart`: `TaskHandler` mínimo del servicio;
+  mantiene el isolate del plugin sin lógica adicional.
 - `ui/emisor_page.dart`: composición de la pantalla; delega la lógica en
   `ui/emisor_controller.dart` y los widgets en `ui/widgets/`.
 - `ui/emisor_error.dart`: traduce errores internos a mensajes seguros en inglés
   para la tarjeta de estado y los avisos de la app.
-- `ui/streaming_time.dart`: formatea el tiempo acumulado en streaming.
+- `ui/streaming_time.dart`: formatea el tiempo acumulado en streaming y el
+  mensaje de la notificación.
 
 Dependencias y permisos necesarios:
 
