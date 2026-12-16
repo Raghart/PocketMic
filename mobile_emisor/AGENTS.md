@@ -77,9 +77,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   Material sueltos en los widgets.
 - **Tipografía:** todo se centraliza en `theme/emisor_typography.dart`: Space Grotesk (títulos), Barlow Condensed (cronómetro) y Manrope (texto secundario y controles). No uses familias fuera de esas tres ni `fontFamily` sueltos en los widgets; los estilos parten del `textTheme` del tema.
 - **Dependencias de presentación:** `google_fonts` (tipografía),
-  `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos),
-  `flutter_svg` (vectores), `siri_wave` (onda del visualizador de audio) y
-  `lottie` (animación del logo WiFi). Son
+  `flutter_animate` (animaciones declarativas), `phosphor_flutter` y
+  `lucide_icons_flutter` (iconos), `flutter_svg` (vectores), `siri_wave` (onda
+  del visualizador de audio) y `lottie` (animación del logo WiFi). Son
   solo herramientas de UI: no deben introducir
   lógica de conexión ni de audio. `google_fonts` descarga las fuentes la
   primera vez; si la app debe funcionar sin red, empaqueta los `.ttf` como

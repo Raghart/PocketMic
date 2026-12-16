@@ -1,4 +1,5 @@
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/emisor_theme.dart';
@@ -140,7 +141,7 @@ class _DisconnectButton extends StatelessWidget {
     return IconButton(
       onPressed: onPressed,
       tooltip: 'Close connection',
-      icon: const Icon(Icons.link_off, size: 18),
+      icon: const Icon(LucideIcons.wifiOff, size: 18),
       style: IconButton.styleFrom(
         fixedSize: const Size(40, 40),
         minimumSize: const Size(40, 40),
