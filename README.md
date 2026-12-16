@@ -78,7 +78,7 @@ Mientras no hay receptor, la pantalla no muestra barra superior: una tarjeta
 central con la animación Lottie del logo WiFi (el asset `WiFi Connecting.json`,
 en bucle) y, debajo centrados, el nombre **PocketMic**, su bajada **Use your
 phone as a wireless mic.** y el consejo **Connect to the nearest receiver on
-your local Wi-Fi.** El botón inferior de búsqueda es una píldora azul con una
+your local Wi-Fi.** El botón inferior de búsqueda es una píldora violeta con una
 lupa y el texto **Find a receiver**. La tarjeta no
 tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
@@ -86,7 +86,8 @@ error, con el detalle en rojo para que resalte; el aviso de receptor no
 encontrado también aparece en rojo aunque vuelva al estado inicial. No hay avisos emergentes
 (snackbars): los errores y avisos se leen dentro de la propia pantalla. En
 cuanto hay
-receptor, aparece la barra superior con **PocketMic** y la tarjeta se funde con
+receptor, aparece la barra superior con **PocketMic** (con el mismo degradado
+del título de la pantalla inicial) y la tarjeta se funde con
 un panel con el tiempo de streaming en números grandes arriba, un visualizador
 del nivel actual del micrófono de borde a borde en el centro y las métricas del
 enlace en cuadritos abajo. El visualizador no guarda historial y

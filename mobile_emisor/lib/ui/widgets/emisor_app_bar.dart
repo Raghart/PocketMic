@@ -22,14 +22,19 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'PocketMic',
-                    style: theme.textTheme.headlineLarge?.copyWith(
-                      color: EmisorColors.textPrimary,
-                      fontSize: 34,
-                      height: 1.05,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1,
+                  ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (bounds) =>
+                        EmisorColors.titleGradient.createShader(bounds),
+                    child: Text(
+                      'PocketMic',
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        color: EmisorColors.textPrimary,
+                        fontSize: 34,
+                        height: 1.05,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -1,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
