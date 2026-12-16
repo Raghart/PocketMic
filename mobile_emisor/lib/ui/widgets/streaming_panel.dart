@@ -49,11 +49,11 @@ class StreamingPanel extends StatelessWidget {
             maxLines: 1,
             style: theme.textTheme.displayMedium?.copyWith(
               color: EmisorColors.accentBlue,
-              fontSize: 56,
+              fontSize: 64,
               height: 1,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
-              letterSpacing: 1.5,
+              letterSpacing: 1.8,
             ),
           ),
         ),
@@ -103,8 +103,8 @@ class _InfoCard extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: EmisorColors.outline,
               fontSize: 9,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 6),
@@ -186,6 +186,7 @@ class _MetricCard extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: valueColor ?? EmisorColors.textPrimary,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'emisor_typography.dart';
+
 /// Paleta oscura del emisor
 abstract final class EmisorColors {
   /// Fondo general de la app (morado oscuro con toque de negro).
@@ -81,6 +83,12 @@ abstract final class EmisorTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: EmisorColors.background,
     );
+    final textTheme = EmisorTypography.textTheme(
+      base.textTheme,
+    ).apply(
+      bodyColor: EmisorColors.textPrimary,
+      displayColor: EmisorColors.textPrimary,
+    );
 
     return base.copyWith(
       appBarTheme: AppBarTheme(
@@ -91,7 +99,7 @@ abstract final class EmisorTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        titleTextStyle: textTheme.titleLarge?.copyWith(
           color: EmisorColors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
@@ -108,9 +116,8 @@ abstract final class EmisorTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+          textStyle: EmisorTypography.body(
+            const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
         ),
       ),
@@ -120,17 +127,16 @@ abstract final class EmisorTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: EmisorColors.surfaceRaised,
-        contentTextStyle: const TextStyle(color: EmisorColors.textPrimary),
+        contentTextStyle: EmisorTypography.body(
+          const TextStyle(color: EmisorColors.textPrimary),
+        ),
         actionTextColor: EmisorColors.accent,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
       ),
-      textTheme: base.textTheme.apply(
-        bodyColor: EmisorColors.textPrimary,
-        displayColor: EmisorColors.textPrimary,
-      ),
+      textTheme: textTheme,
     );
   }
 }

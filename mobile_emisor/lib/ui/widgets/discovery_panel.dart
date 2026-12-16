@@ -36,14 +36,15 @@ class DiscoveryPanel extends StatelessWidget {
     final secondaryStyle = theme.textTheme.bodyMedium?.copyWith(
       color: EmisorColors.textSecondary,
       fontSize: 14,
+      fontWeight: FontWeight.w500,
       height: 1.4,
     );
     final titleStyle = theme.textTheme.titleLarge?.copyWith(
       color: EmisorColors.textPrimary,
-      fontWeight: isBrandTitle ? FontWeight.w800 : FontWeight.w700,
-      fontSize: isBrandTitle ? 40 : 24,
+      fontWeight: isBrandTitle ? FontWeight.w700 : FontWeight.w600,
+      fontSize: isBrandTitle ? 42 : 24,
       height: 1.05,
-      letterSpacing: isBrandTitle ? -1.2 : -0.2,
+      letterSpacing: isBrandTitle ? -1.4 : -0.2,
     );
 
     final titleText = Text(

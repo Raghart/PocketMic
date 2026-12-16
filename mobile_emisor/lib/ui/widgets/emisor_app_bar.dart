@@ -29,7 +29,7 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                       fontSize: 34,
                       height: 1.05,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -0.8,
+                      letterSpacing: -1,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -40,6 +40,7 @@ class EmisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: EmisorColors.textSecondary,
                       fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],

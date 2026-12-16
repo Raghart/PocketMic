@@ -24,6 +24,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `ui/streaming_time.dart` | `formatStreamingDuration()`: formatea el tiempo de streaming como `m:ss` o `h:mm:ss`. |
 | `ui/widgets/` | Widgets de presentación: `EmisorAppBar` (título y bajada, sin badge; solo se muestra cuando hay receptor), `PanelFrame` (marco transparente de altura fija para las tarjetas centrales, sin fondo ni borde y con encabezado opcional), `DiscoveryPanel` (tarjeta con la animación Lottie del WiFi y debajo, centrados, el título/bajada de la app y el consejo o detalle de estado), `WifiAnimation` (Lottie `assets/animations/WiFi Connecting.json` en bucle, con icono estático de respaldo), `StreamingPanel` (tiempo de streaming en números grandes arriba, visualizador de audio a todo el ancho y métricas del enlace en cuadritos abajo), `AudioVisualizer` (onda estilo Siri de `siri_wave`: línea quieta en reposo y onda que sigue el nivel mientras hay voz, sin historial) y `ConnectionAction` (botón píldora **Find a receiver** con lupa o botón circular de grabación con el pie *Tap to record/stop* y el pequeño botón **Close connection** a la izquierda del botón de grabar). |
 | `theme/emisor_theme.dart` | Paleta (`EmisorColors`, morado oscuro con toque de negro y degradado `backgroundGradient`) y `ThemeData` único (`EmisorTheme.dark`), alineados con el mockup de Figma. Los widgets toman colores de aquí o del `ColorScheme`, sin hex sueltos. |
+| `theme/emisor_typography.dart` | Tipografía con tres familias de `google_fonts`: Space Grotesk para títulos/encabezados, Barlow Condensed para el cronómetro y Manrope para texto de apoyo, botones y etiquetas. |
 
 ## Flujo de datos
 
@@ -68,6 +69,7 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   (`EmisorColors` + `EmisorTheme.dark`, aplicado en `main.dart`). Usa esos
   tokens o el `ColorScheme` del tema; no introduzcas `Color(...)` ni colores
   Material sueltos en los widgets.
+- **Tipografía:** todo se centraliza en `theme/emisor_typography.dart`: Space Grotesk (títulos), Barlow Condensed (cronómetro) y Manrope (texto secundario y controles). No uses familias fuera de esas tres ni `fontFamily` sueltos en los widgets; los estilos parten del `textTheme` del tema.
 - **Dependencias de presentación:** `google_fonts` (tipografía),
   `flutter_animate` (animaciones declarativas), `phosphor_flutter` (iconos),
   `flutter_svg` (vectores), `siri_wave` (onda del visualizador de audio) y
