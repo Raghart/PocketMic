@@ -106,10 +106,16 @@ class EmisorController extends ChangeNotifier {
     _state = receiver != null
         ? EmisorState.connected
         : EmisorState.disconnected;
-    _statusMessage = receiver != null
-        ? 'Connected to ${receiver.label}'
-        : 'The receiver did not respond. Check that it is running and on '
-              'the same network.';
+    if (receiver != null) {
+      _statusMessage = 'Connected to ${receiver.label}';
+    } else {
+      const notFound = EmisorError.receiverNotFound;
+      final message = '${notFound.title}. ${notFound.message}';
+      _statusMessage = message;
+      if (!_messages.isClosed) {
+        _messages.add(message);
+      }
+    }
     _notify();
   }
 

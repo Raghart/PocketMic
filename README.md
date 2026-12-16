@@ -54,7 +54,9 @@ La carpeta [`mobile_emisor/`](mobile_emisor/) contiene el emisor. La lógica de
 captura y transmisión está conectada a una interfaz sencilla con este flujo:
 
 1. El usuario pulsa el botón circular de búsqueda (solo lupa). La app envía el
-   sondeo `CSPKPING` por broadcast UDP al puerto `5005` y espera `CSPKPONG`.
+   sondeo `CSPKPING` por broadcast UDP al puerto `5005` y espera `CSPKPONG`
+   durante 5 s, repitiendo el sondeo cada segundo. Si no encuentra receptor,
+   avisa con un mensaje temporal y vuelve al estado inicial.
 2. Si algún receptor responde, se guarda su IP y aparece el panel de streaming;
    el botón inferior pasa a ser el botón circular de **record**.
 3. Una pulsación empieza a enviar audio por UDP a ese receptor; otra lo detiene.
@@ -108,8 +110,9 @@ estimación de un sentido (RTT/2) y la pérdida es el porcentaje de pings sin
 respuesta, no de paquetes de audio (el audio no lleva número de secuencia).
 
 No hay que configurar la IP ni el puerto: el descubrimiento es automático y el
-puerto del receptor es fijo (`5005`). Si nadie responde, la app muestra el
-mensaje habitual de que no fue posible la conexión.
+puerto del receptor es fijo (`5005`). La búsqueda repite el sondeo durante 5 s;
+si nadie responde, aparece un aviso temporal que recuerda que el receptor debe
+estar en marcha en la misma red WiFi y luego desaparece solo.
 
 - Se ejecuta en un teléfono Android.
 - Requiere el SDK de Flutter instalado en el entorno de desarrollo.

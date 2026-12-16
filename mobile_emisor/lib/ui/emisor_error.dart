@@ -28,6 +28,12 @@ enum EmisorError {
         'The network connection was interrupted. Check that the phone and '
         'the receiver are on the same Wi-Fi network and try again.',
   ),
+  receiverNotFound(
+    title: 'No receiver found',
+    message:
+        'Make sure the receiver is running on a computer connected to the '
+        'same Wi-Fi network, then try again.',
+  ),
   unexpected(
     title: 'Something went wrong',
     message: 'An unexpected problem occurred. Please try again.',

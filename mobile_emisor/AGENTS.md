@@ -30,9 +30,11 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 1. `EmisorPage._connect()` llama a `discoverReceiver()`.
 2. `discoverReceiver` ata un `RawDatagramSocket` efímero (puerto 0), habilita
-   broadcast, envía el ping 3 veces a `255.255.255.255:5005` y espera
-   `CSPKPONG` hasta 2 s. Devuelve la IP y el puerto del datagrama de respuesta,
-   o `null` ante timeout o `SocketException`.
+   broadcast, envía `CSPKPING` a `255.255.255.255:5005` y lo repite cada 1 s
+   durante una espera de 5 s a `CSPKPONG`. Devuelve la IP y el puerto del
+   datagrama de respuesta, o `null` ante timeout o `SocketException`. Si no hay
+   receptor, `EmisorController` emite un aviso temporal (snackbar) de
+   `EmisorError.receiverNotFound` que se oculta solo y vuelve al estado inicial.
 3. Al grabar, `AudioUdpSender.start()` realiza: permiso de micrófono →
    socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz. El destino
    es la dirección devuelta por el descubrimiento.

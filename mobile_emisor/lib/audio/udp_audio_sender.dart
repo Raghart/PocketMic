@@ -26,7 +26,7 @@ const String _broadcastAddress = '255.255.255.255';
 
 Future<DiscoveredReceiver?> discoverReceiver({
   int port = AudioProtocol.receiverPort,
-  Duration timeout = const Duration(seconds: 2),
+  Duration timeout = const Duration(seconds: 5),
 }) async {
   if (!_isValidPort(port)) {
     return null;
@@ -68,12 +68,31 @@ Future<DiscoveredReceiver?> discoverReceiver({
     );
 
     final broadcast = InternetAddress(_broadcastAddress);
-    // Se repite el sondeo por si se pierde algún datagrama UDP.
-    for (var attempt = 0; attempt < 3; attempt++) {
-      activeSocket.send(AudioProtocol.pingPacket, broadcast, port);
+    // Se repite el sondeo durante toda la espera por si se pierde algún
+    // datagrama UDP o el receptor tarda en arrancar.
+    void sendPing() {
+      if (response.isCompleted) {
+        return;
+      }
+      try {
+        activeSocket.send(AudioProtocol.pingPacket, broadcast, port);
+      } on SocketException {
+        if (!response.isCompleted) {
+          response.complete(null);
+        }
+      }
     }
 
-    return await response.future.timeout(timeout, onTimeout: () => null);
+    sendPing();
+    final pingTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => sendPing(),
+    );
+    try {
+      return await response.future.timeout(timeout, onTimeout: () => null);
+    } finally {
+      pingTimer.cancel();
+    }
   } on SocketException {
     return null;
   } finally {
