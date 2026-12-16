@@ -125,17 +125,6 @@ abstract final class EmisorTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: EmisorColors.accent,
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: EmisorColors.surfaceRaised,
-        contentTextStyle: EmisorTypography.body(
-          const TextStyle(color: EmisorColors.textPrimary),
-        ),
-        actionTextColor: EmisorColors.accent,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
       textTheme: textTheme,
     );
   }

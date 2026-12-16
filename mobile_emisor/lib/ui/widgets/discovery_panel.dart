@@ -39,6 +39,10 @@ class DiscoveryPanel extends StatelessWidget {
       fontWeight: FontWeight.w500,
       height: 1.4,
     );
+    // El detalle del error resalta en rojo; el resto de textos sigue en gris.
+    final tipStyle = state == EmisorState.error
+        ? secondaryStyle?.copyWith(color: EmisorColors.error)
+        : secondaryStyle;
     final titleStyle = theme.textTheme.titleLarge?.copyWith(
       color: EmisorColors.textPrimary,
       fontWeight: isBrandTitle ? FontWeight.w700 : FontWeight.w600,
@@ -107,7 +111,7 @@ class DiscoveryPanel extends StatelessWidget {
               tip,
               key: ValueKey('tip-$tip'),
               textAlign: TextAlign.center,
-              style: secondaryStyle,
+              style: tipStyle,
             ),
           ),
         ],

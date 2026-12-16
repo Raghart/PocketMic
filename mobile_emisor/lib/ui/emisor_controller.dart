@@ -32,8 +32,6 @@ class EmisorController extends ChangeNotifier {
 
   final AudioUdpSender _sender;
   final ForegroundTaskService _foregroundTask;
-  final StreamController<String> _messages =
-      StreamController<String>.broadcast();
   StreamSubscription<AudioSenderException>? _errorsSubscription;
   StreamSubscription<void>? _connectionLostSubscription;
   StreamSubscription<AudioLinkMetrics>? _linkMetricsSubscription;
@@ -51,6 +49,7 @@ class EmisorController extends ChangeNotifier {
   int _recoveryGeneration = 0;
   String? _statusMessage;
   String? _errorTitle;
+  String? _alertMessage;
   bool _disposed = false;
 
   EmisorState get state => _state;
@@ -59,6 +58,11 @@ class EmisorController extends ChangeNotifier {
 
   /// Título corto del último error; solo se muestra en estado `error`.
   String? get errorTitle => _errorTitle;
+
+  /// Aviso secundario que la pantalla muestra en rojo sin interrumpir la
+  /// navegación (por ejemplo, problemas con la notificación del servicio en
+  /// primer plano). Se limpia al terminar la sesión.
+  String? get alertMessage => _alertMessage;
 
   /// Métricas del enlace más recientes; la pantalla solo las muestra durante
   /// `streaming`.
@@ -73,9 +77,6 @@ class EmisorController extends ChangeNotifier {
   /// Tiempo acumulado en streaming. Se pausa durante `reconnecting` y vuelve
   /// a cero al terminar la sesión (Stop, Close connection o error).
   Duration get streamingElapsed => _streamingStopwatch.elapsed;
-
-  /// Mensajes puntuales que la pantalla muestra como aviso (snackbar).
-  Stream<String> get messages => _messages.stream;
 
   bool get hasReceiver =>
       _state == EmisorState.connected ||
@@ -110,11 +111,7 @@ class EmisorController extends ChangeNotifier {
       _statusMessage = 'Connected to ${receiver.label}';
     } else {
       const notFound = EmisorError.receiverNotFound;
-      final message = '${notFound.title}. ${notFound.message}';
-      _statusMessage = message;
-      if (!_messages.isClosed) {
-        _messages.add(message);
-      }
+      _statusMessage = '${notFound.title}. ${notFound.message}';
     }
     _notify();
   }
@@ -141,6 +138,7 @@ class EmisorController extends ChangeNotifier {
         }
         _resetStreamingClock();
         _resetAudioLevel();
+        _alertMessage = null;
         _state = EmisorState.connected;
         _statusMessage = 'Connected to ${receiver.label}';
       } else {
@@ -161,9 +159,7 @@ class EmisorController extends ChangeNotifier {
         _state = EmisorState.streaming;
         _startStreamingClock(reset: true);
         _statusMessage = 'Sending audio to ${receiver.label}';
-        if (serviceWarning != null) {
-          _messages.add(serviceWarning);
-        }
+        _alertMessage = serviceWarning;
       }
       _notify();
     } on AudioSenderException catch (error) {
@@ -206,6 +202,7 @@ class EmisorController extends ChangeNotifier {
     _receiver = null;
     _errorTitle = null;
     _statusMessage = null;
+    _alertMessage = null;
     _notify();
   }
 
@@ -369,10 +366,8 @@ class EmisorController extends ChangeNotifier {
     _receiver = null;
     _errorTitle = error.title;
     _statusMessage = error.message;
+    _alertMessage = null;
     _notify();
-    if (!_messages.isClosed) {
-      _messages.add(error.message);
-    }
     unawaited(_sender.stop());
     unawaited(_foregroundTask.stop());
   }
@@ -394,7 +389,6 @@ class EmisorController extends ChangeNotifier {
     _audioLevelSubscription?.cancel();
     _stopRequestsSubscription?.cancel();
     _audioLevel.dispose();
-    _messages.close();
     _sender.dispose();
     unawaited(_foregroundTask.dispose());
     super.dispose();

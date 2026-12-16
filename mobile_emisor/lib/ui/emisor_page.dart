@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/emisor_theme.dart';
@@ -18,35 +16,12 @@ class EmisorPage extends StatefulWidget {
 }
 
 class _EmisorPageState extends State<EmisorPage> {
-  late final EmisorController _controller;
-  StreamSubscription<String>? _messagesSubscription;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = EmisorController();
-    _messagesSubscription = _controller.messages.listen(_showMessage);
-  }
+  late final EmisorController _controller = EmisorController();
 
   @override
   void dispose() {
-    _messagesSubscription?.cancel();
     _controller.dispose();
     super.dispose();
-  }
-
-  void _showMessage(String message) {
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 5),
-        ),
-      );
   }
 
   @override
@@ -107,6 +82,20 @@ class _EmisorPageState extends State<EmisorPage> {
                       ),
                     ),
                   ),
+                  if (_controller.alertMessage case final alert?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                      child: Text(
+                        alert,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: EmisorColors.error,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                     child: AnimatedSwitcher(

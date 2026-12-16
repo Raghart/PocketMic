@@ -33,15 +33,18 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    broadcast, envía `CSPKPING` a `255.255.255.255:5005` y lo repite cada 1 s
    durante una espera de 5 s a `CSPKPONG`. Devuelve la IP y el puerto del
    datagrama de respuesta, o `null` ante timeout o `SocketException`. Si no hay
-   receptor, `EmisorController` emite un aviso temporal (snackbar) de
-   `EmisorError.receiverNotFound` que se oculta solo y vuelve al estado inicial.
+   receptor, `EmisorController` deja el mensaje de
+   `EmisorError.receiverNotFound` en `statusMessage`, que la tarjeta muestra
+   como consejo, y vuelve al estado inicial.
 3. Al grabar, `AudioUdpSender.start()` realiza: permiso de micrófono →
    socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz. El destino
    es la dirección devuelta por el descubrimiento.
 4. Cuando el envío arranca, `EmisorController` pide a `ForegroundTaskService`
    que inicie el servicio en primer plano con tipo `microphone` y una
    notificación permanente (*Microphone active*). Si Android deniega las
-   notificaciones se avisa por `messages`, pero la transmisión continúa.
+   notificaciones o el servicio no arranca, `EmisorController` guarda el aviso
+   en `alertMessage` y la pantalla lo muestra en rojo bajo el panel, pero la
+   transmisión continúa.
 5. Cada trozo del stream calcula su nivel de volumen (`AudioLevelMeter`, RMS a
    dBFS y suavizado) y lo publica en `AudioUdpSender.audioLevel`; el controlador
    lo reexpone como `audioLevel` para la UI. Después el trozo entra en
@@ -85,26 +88,29 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 - **Errores posteriores a `start`:** los fallos del micrófono se publican en
   `AudioUdpSender.errors` como `AudioSenderException` con su
   `AudioSenderErrorKind`; `EmisorController` los traduce con
-  `emisorErrorForSender()` a un `EmisorError`, pasa a `error` y emite el aviso
-  por su stream `messages`. Las caídas de red se publican en
+  `emisorErrorForSender()` a un `EmisorError`, pasa a `error` y deja el título y
+  el mensaje en la tarjeta. Las caídas de red se publican en
   `AudioUdpSender.connectionLost` y pasan a `reconnecting`, no a `error`; la
-  reconexión no muestra snackbar, el estado de la UI ya la indica. No lances
+  reconexión no muestra avisos extra, el estado de la UI ya la indica. No lances
   excepciones desde los callbacks.
 - **Mensajes de error seguros:** lo que ve el usuario vive solo en
   `ui/emisor_error.dart` (títulos y mensajes en inglés, genéricos y
   accionables). Nunca interpoles `$error`, `toString()`, nombres de plugins,
-  códigos ni detalles de socket en `statusMessage`, `messages` o en la
+  códigos ni detalles de socket en `statusMessage`, `alertMessage` o en la
   notificación. El detalle técnico va únicamente a `debugPrint` o al `cause`
   de `AudioSenderException`. Al añadir un error nuevo, añade su categoría,
   su mensaje seguro y el test de mapeo en `test/emisor_error_test.dart`.
+- **Sin avisos emergentes:** la app no usa snackbars. Los errores se leen en el
+  panel (el detalle en rojo) y los avisos secundarios del servicio en primer
+  plano en la línea roja sobre el botón (`alertMessage`). El aviso desaparece al
+  detener, cerrar la conexión o pasar a `error`.
 - **Fallo de limpieza:** `closeConnection()` y los fallos al detener la captura
   no deben dejar `isBusy` bloqueado ni pisar el estado que provocó el usuario;
   se registran en el log y la UI vuelve a un estado utilizable.
 - **Suscripciones y ciclo de vida:** `EmisorController.dispose()` cancela sus
-  suscripciones (errores, caída de conexión y botón Stop), cierra el stream de
-  avisos, libera el sender y detiene el servicio en primer plano;
-  `EmisorPage` solo cancela su suscripción a `messages`. El controlador ignora
-  los `await` que terminan tras `dispose()`.
+  suscripciones (errores, caída de conexión y botón Stop), libera el sender y
+  detiene el servicio en primer plano; `EmisorPage` solo crea y libera el
+  controlador. El controlador ignora los `await` que terminan tras `dispose()`.
 - **Servicio en primer plano:** el audio y el socket siguen en el isolate
   principal; `StreamingTaskHandler` solo mantiene el servicio y reenvía el botón
   **Stop** por `FlutterForegroundTask.sendDataToMain`. No muevas la captura al
@@ -146,9 +152,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   para que el paso de desconectado a conectado no sea brusco. `isBusy`
   deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
   olvida el receptor y el botón vuelve a ser la píldora **Find a receiver** para
-  reintentar. Durante `reconnecting` el botón de grabar queda
-  deshabilitado y el pequeño botón **Close connection** sigue visible a su
-  izquierda para cancelar la reconexión.
+  reintentar; el detalle del error se muestra con letras rojas
+  (`EmisorColors.error`) y el título permanece en blanco. Los avisos del
+  servicio en primer plano (`alertMessage`) se dibujan como una línea roja
+  encima del botón inferior, sin snackbars. Durante `reconnecting` el botón de
+  grabar queda deshabilitado y el pequeño botón **Close connection** sigue
+  visible a su izquierda para cancelar la reconexión.
 - **Tiempo de streaming:** `StreamingPanel` se muestra cuando hay receptor
   (`connected`, `streaming` o `reconnecting`). El cronómetro lo lleva
   `EmisorController` con un `Stopwatch` y un `Timer.periodic` de 1 s: empieza en
