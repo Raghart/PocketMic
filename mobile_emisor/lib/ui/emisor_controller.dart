@@ -48,6 +48,7 @@ class EmisorController extends ChangeNotifier {
   bool _recovering = false;
   int _recoveryGeneration = 0;
   String? _statusMessage;
+  bool _statusIsError = false;
   String? _errorTitle;
   String? _alertMessage;
   bool _disposed = false;
@@ -55,6 +56,11 @@ class EmisorController extends ChangeNotifier {
   EmisorState get state => _state;
   bool get isBusy => _isBusy;
   String? get statusMessage => _statusMessage;
+
+  /// Indica si `statusMessage` describe un error que debe resaltarse en rojo,
+  /// aunque el estado siga siendo el inicial (por ejemplo, receptor no
+  /// encontrado).
+  bool get statusMessageIsError => _statusIsError;
 
   /// Título corto del último error; solo se muestra en estado `error`.
   String? get errorTitle => _errorTitle;
@@ -90,6 +96,7 @@ class EmisorController extends ChangeNotifier {
 
     _state = EmisorState.searching;
     _statusMessage = 'Searching for a receiver on the local network…';
+    _statusIsError = false;
     _notify();
 
     final DiscoveredReceiver? receiver;
@@ -109,9 +116,11 @@ class EmisorController extends ChangeNotifier {
         : EmisorState.disconnected;
     if (receiver != null) {
       _statusMessage = 'Connected to ${receiver.label}';
+      _statusIsError = false;
     } else {
       const notFound = EmisorError.receiverNotFound;
       _statusMessage = '${notFound.title}. ${notFound.message}';
+      _statusIsError = true;
     }
     _notify();
   }
@@ -141,6 +150,7 @@ class EmisorController extends ChangeNotifier {
         _alertMessage = null;
         _state = EmisorState.connected;
         _statusMessage = 'Connected to ${receiver.label}';
+        _statusIsError = false;
       } else {
         _resetAudioLevel();
         await _sender.start(
@@ -159,6 +169,7 @@ class EmisorController extends ChangeNotifier {
         _state = EmisorState.streaming;
         _startStreamingClock(reset: true);
         _statusMessage = 'Sending audio to ${receiver.label}';
+        _statusIsError = false;
         _alertMessage = serviceWarning;
       }
       _notify();
@@ -202,6 +213,7 @@ class EmisorController extends ChangeNotifier {
     _receiver = null;
     _errorTitle = null;
     _statusMessage = null;
+    _statusIsError = false;
     _alertMessage = null;
     _notify();
   }
@@ -247,6 +259,7 @@ class EmisorController extends ChangeNotifier {
     _pauseStreamingClock();
     _state = EmisorState.reconnecting;
     _statusMessage = 'Connection lost. Searching for the receiver…';
+    _statusIsError = false;
     _notify();
 
     await _sender.stop();
@@ -297,6 +310,7 @@ class EmisorController extends ChangeNotifier {
         _state = EmisorState.streaming;
         _startStreamingClock();
         _statusMessage = 'Sending audio to ${receiver.label}';
+        _statusIsError = false;
         _notify();
         await _foregroundTask.update(receiverLabel: receiver.label);
         return;
@@ -366,6 +380,7 @@ class EmisorController extends ChangeNotifier {
     _receiver = null;
     _errorTitle = error.title;
     _statusMessage = error.message;
+    _statusIsError = true;
     _alertMessage = null;
     _notify();
     unawaited(_sender.stop());

@@ -56,8 +56,8 @@ captura y transmisión está conectada a una interfaz sencilla con este flujo:
 1. El usuario pulsa el botón circular de búsqueda (solo lupa). La app envía el
    sondeo `CSPKPING` por broadcast UDP al puerto `5005` y espera `CSPKPONG`
    durante 5 s, repitiendo el sondeo cada segundo. Si no encuentra receptor,
-   la tarjeta muestra el aviso de que no se encontró receptor y vuelve al
-   estado inicial.
+   la tarjeta muestra el aviso en rojo de que no se encontró receptor y vuelve
+   al estado inicial.
 2. Si algún receptor responde, se guarda su IP y aparece el panel de streaming;
    el botón inferior pasa a ser el botón circular de **record**.
 3. Una pulsación empieza a enviar audio por UDP a ese receptor; otra lo detiene.
@@ -82,7 +82,8 @@ your local Wi-Fi.** El botón inferior de búsqueda es una píldora azul con una
 lupa y el texto **Find a receiver**. La tarjeta no
 tiene etiqueta **LOCAL NETWORK** ni píldora de estado: esa información era
 redundante. Si falla, la tarjeta muestra el título y el mensaje seguros del
-error, con el detalle en rojo para que resalte. No hay avisos emergentes
+error, con el detalle en rojo para que resalte; el aviso de receptor no
+encontrado también aparece en rojo aunque vuelva al estado inicial. No hay avisos emergentes
 (snackbars): los errores y avisos se leen dentro de la propia pantalla. En
 cuanto hay
 receptor, aparece la barra superior con **PocketMic** y la tarjeta se funde con

@@ -34,8 +34,9 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    durante una espera de 5 s a `CSPKPONG`. Devuelve la IP y el puerto del
    datagrama de respuesta, o `null` ante timeout o `SocketException`. Si no hay
    receptor, `EmisorController` deja el mensaje de
-   `EmisorError.receiverNotFound` en `statusMessage`, que la tarjeta muestra
-   como consejo, y vuelve al estado inicial.
+   `EmisorError.receiverNotFound` en `statusMessage` (marcado como error con
+   `statusMessageIsError`), que la tarjeta muestra en rojo como consejo, y
+   vuelve al estado inicial.
 3. Al grabar, `AudioUdpSender.start()` realiza: permiso de micrófono →
    socket UDP → `AudioRecorder.startStream` con PCM16 mono 48 kHz. El destino
    es la dirección devuelta por el descubrimiento.
@@ -153,7 +154,8 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   deshabilita botones durante operaciones asíncronas. Al pasar a `error` se
   olvida el receptor y el botón vuelve a ser la píldora **Find a receiver** para
   reintentar; el detalle del error se muestra con letras rojas
-  (`EmisorColors.error`) y el título permanece en blanco. Los avisos del
+  (`EmisorColors.error`) y el título permanece en blanco. El aviso de receptor
+  no encontrado también se muestra en rojo aunque el estado vuelva al inicial. Los avisos del
   servicio en primer plano (`alertMessage`) se dibujan como una línea roja
   encima del botón inferior, sin snackbars. Durante `reconnecting` el botón de
   grabar queda deshabilitado y el pequeño botón **Close connection** sigue

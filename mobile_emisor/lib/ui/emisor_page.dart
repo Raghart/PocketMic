@@ -76,6 +76,8 @@ class _EmisorPageState extends State<EmisorPage> {
                                   key: const ValueKey('discovery-panel'),
                                   state: _controller.state,
                                   message: _controller.statusMessage,
+                                  messageIsError:
+                                      _controller.statusMessageIsError,
                                   errorTitle: _controller.errorTitle,
                                 ),
                         ),

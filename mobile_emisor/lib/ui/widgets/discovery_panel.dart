@@ -13,11 +13,15 @@ class DiscoveryPanel extends StatelessWidget {
     super.key,
     required this.state,
     required this.message,
+    this.messageIsError = false,
     this.errorTitle,
   });
 
   final EmisorState state;
   final String? message;
+
+  /// Si el mensaje de estado es un error y debe resaltarse en rojo.
+  final bool messageIsError;
 
   /// Título específico del último error, ya libre de detalles técnicos.
   final String? errorTitle;
@@ -40,7 +44,7 @@ class DiscoveryPanel extends StatelessWidget {
       height: 1.4,
     );
     // El detalle del error resalta en rojo; el resto de textos sigue en gris.
-    final tipStyle = state == EmisorState.error
+    final messageStyle = state == EmisorState.error || messageIsError
         ? secondaryStyle?.copyWith(color: EmisorColors.error)
         : secondaryStyle;
     final titleStyle = theme.textTheme.titleLarge?.copyWith(
@@ -111,7 +115,7 @@ class DiscoveryPanel extends StatelessWidget {
               tip,
               key: ValueKey('tip-$tip'),
               textAlign: TextAlign.center,
-              style: tipStyle,
+              style: messageStyle,
             ),
           ),
         ],
