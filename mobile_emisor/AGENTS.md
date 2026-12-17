@@ -196,6 +196,12 @@ Contexto general y contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   proporcional al nivel (suavizada entre frames) y la animación corre. Stop,
   Close connection, error y el paso a Reconnecting ponen el nivel a cero. El
   protocolo y el tamaño de los paquetes no cambian.
+- **Splash nativo:** la sección `flutter_native_splash` de `pubspec.yaml` usa
+  `assets/logo/splash_logo.png` (1152×1152, con margen circular seguro) y el
+  color de fondo `#0C0614` (`EmisorColors.background`). Tras cambiar la
+  configuración, regenera los recursos con
+  `dart run flutter_native_splash:create`; no edites a mano sus drawables,
+  estilos `v31` ni `background.png`.
 - **Permisos:** `RECORD_AUDIO`, `INTERNET`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MICROPHONE` y `POST_NOTIFICATIONS` están en
   `android/app/src/main/AndroidManifest.xml`, junto al `<service>` de
