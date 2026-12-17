@@ -2,7 +2,7 @@
 
 Usar un teléfono Android como micrófono inalámbrico a través de la red WiFi local. El teléfono captura el audio y lo envía a la PC, que lo reproduce.
 
-## Cómo funciona
+## Stack
 
 El proyecto se compone de dos aplicaciones:
 
@@ -11,6 +11,8 @@ El proyecto se compone de dos aplicaciones:
 | **Emisor** | Android (Flutter/Dart) | Captura el micrófono y envía el audio por una red local |
 | **Receptor** | PC (Python 3.12 / Windows) | Recibe el audio y lo reproduce |
 
+## Cómo funciona
+
 La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar. Flujo básico:
 
 1. El usuario pulsa el botón de búsqueda y el emisor busca un receptor por broadcast UDP.
@@ -18,19 +20,21 @@ La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que l
 3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
 4. El receptor recibe los paquetes y reproduce el audio.
 
-
 ## Correr el proyecto localmente
 
 ### How to run Mobile APP
 
-- Se ejecuta en un teléfono Android.
 - Requiere el SDK de Flutter instalado en el entorno de desarrollo.
-- Ejecución durante el desarrollo:
+- Conecta el teléfono por USB con la depuración USB activada (o por ADB inalámbrico) y comprueba que Flutter lo detecta:
 
 ```bash
 cd mobile_emisor
-flutter run
+flutter pub get
+flutter devices          # lista los dispositivos conectados y su ID
+flutter run -d <device-id>
 ```
+
+`<device-id>` es el identificador que muestra `flutter devices` (el serial del teléfono o algo como `192.168.1.50:5555` si usas ADB por WiFi). Si solo hay un dispositivo conectado, `flutter run` sin `-d` es suficiente.
 
 ### How to run the receptor
 
