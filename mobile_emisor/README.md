@@ -22,6 +22,14 @@ cd mobile_emisor
 flutter run
 ```
 
+## INF PARA COMPLEMENTAR EL README
+
+- **Emisor en Flutter.** La app Android se desarrolla en Flutter/Dart dentro de [`mobile_emisor/`](mobile_emisor/), para tener una base multiplataforma y una UI declarativa.
+- **Comprobación de disponibilidad:** Al pulsar el botón de búsqueda (una lupa azul), el emisor envía el sondeo `CSPKPING` por broadcast UDP al puerto fijo `5005` y usa la IP de origen de la respuesta `CSPKPONG` como destino del audio.
+- **Captura de audio:** se usa el paquete [`record`](https://pub.dev/packages/record) (`record 7.2.0`), que soporta Android, gestiona el permiso de micrófono y permite capturar en streaming PCM.
+- **Detección de caídas y reconexión:** mientras transmite, el emisor repite `CSPKPING` cada segundo por el mismo socket de audio. Si pasan 3 s sin `CSPKPONG` (por ejemplo, al perderse el WiFi), detiene el envío, pasa a estado *Reconnecting* y reintenta el descubrimiento periódicamente hasta recuperar al receptor, sin intervención del usuario.
+- **Servicio en primer plano** con notificación, para seguir capturando con la pantalla apagada. Se inicia al empezar a transmitir y muestra un aviso permanente con el tiempo de streaming (`Streaming to local receiver (0:32)`), sincronizado con el cronómetro de la pantalla; el servicio se detiene al parar el envío, cerrar la conexión o producirse un error.
+
 ## Project structure files
 
 La lógica vive en [`mobile_emisor/lib/`](mobile_emisor/lib/):
