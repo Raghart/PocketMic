@@ -11,6 +11,15 @@ El proyecto se compone de dos aplicaciones:
 | **Emisor** | Android (Flutter/Dart) | Captura el micrófono y envía el audio por una red local |
 | **Receptor** | PC (Python 3.12 / Windows) | Recibe el audio y lo reproduce |
 
+### Dependencias principales
+
+| Componente | Stack | Docs |
+| --- | --- | --- |
+| **Emisor** | record, flutter_foreground_task, material_ui, google_fonts, flutter_animate, phosphor_flutter, lucide_icons_flutter, flutter_svg, siri_wave, lottie, flutter_native_splash, flutter_lints | [mobile_emisor/README.md](mobile_emisor/README.md) |
+| **Receptor** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
+
+La red UDP usa solo la librería estándar (`dart:io` con `RawDatagramSocket` en el emisor y `socket` en el receptor), y el TTS del receptor usa SAPI vía PowerShell.
+
 ## Cómo funciona
 
 La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar. Flujo básico:
@@ -70,6 +79,4 @@ El receptor se queda escuchando en el puerto **5005** y mostrará en consola cu�
   - **Tradeoff:** cifrar el UDP añade emparejamiento (por ejemplo, generar y escanear un QR desde la terminal), gestión de claves y más superficie de error. Para una prueba local, ese coste de usabilidad pesa más que el riesgo de que alguien escuche el audio dentro de la propia red.
   - **Recomendación:** en redes no confiables (públicas, compartidas o con desconocidos), usar una VPN de malla como WireGuard o Tailscale en lugar de transportar el audio en claro.
 
-## Licencia
-
-MIT. Ver [LICENSE](LICENSE).
+[← Emisor README](mobile_emisor/README.md) · [Receptor README →](receptor/README.md)
