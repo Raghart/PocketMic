@@ -38,9 +38,22 @@ flutter run -d <device-id>
 
 ### How to run the receptor
 
+Solo funciona en Windows, porque reproduce el audio en **VB-CABLE** y usa dispositivos de audio del sistema. Para probarlo localmente:
+
+- Tener instalado **Python 3.12** y **VB-CABLE** (debe existir la salida `CABLE Input`).
+- Instalar la dependencia del receptor:
+
+```bash
+py -3.12 -m pip install -r receptor/requirements.txt
+```
+
+- Arrancar el receptor y dejar la consola abierta mientras se transmite:
+
 ```bash
 py.exe -3.12 receptor/receptor.py
 ```
+
+El receptor se queda escuchando en el puerto **5005** y mostrará en consola cuándo el emisor se conecta y empieza a llegar audio. Si VB-CABLE no está instalado o no se puede usar, termina con un error explícito. Para escuchar la prueba, selecciona `CABLE Output` como entrada en la aplicación donde quieras recibir el micrófono.
 
 ## Decisiones de diseño
 
