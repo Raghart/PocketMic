@@ -1,99 +1,99 @@
 # Cellphone Speaker
 
-Usar un teléfono Android como micrófono inalámbrico a través de la red WiFi local. El teléfono captura el audio y lo envía a la PC, que lo reproduce.
+Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
-## Cómo funciona?
+## How does it work?
 
-1. El usuario pulsa el botón de búsqueda en la APP mobil, y este empezara a buscar un receptor por broadcast UDP.
-2. El receptor responde y el emisor guarda su IP.
-3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
-4. El receptor recibe los paquetes y reproduce el audio.
+1. The user taps the search button in the mobile app, and it starts looking for a receiver over UDP broadcast.
+2. The receiver responds and the sender stores its IP.
+3. The sender captures microphone audio, packetizes it and sends it over UDP.
+4. The receiver gets the packets and plays the audio.
 
 ## Stack
 
-El proyecto se compone de dos aplicaciones:
+The project is made up of two applications:
 
-| Componente | Plataforma | Rol |
+| Component | Platform | Role |
 | --- | --- | --- |
-| **Emisor** | Android (Flutter/Dart) | Captura el micrófono y envía el audio por una red local |
-| **Receptor** | PC (Python 3.12 / Windows) | Recibe el audio y lo reproduce |
+| **Sender** | Android (Flutter/Dart) | Captures the microphone and sends the audio over a local network |
+| **Receiver** | PC (Python 3.12 / Windows) | Receives the audio and plays it back |
 
-### Dependencias principales
+### Main dependencies
 
-| Componente | Stack | Docs |
+| Component | Stack | Docs |
 | --- | --- | --- |
-| **Emisor** | record, flutter_foreground_task, material_ui, google_fonts, flutter_animate, phosphor_flutter, lucide_icons_flutter, flutter_svg, siri_wave, lottie, flutter_native_splash, flutter_lints | [mobile_emisor/README.md](mobile_emisor/README.md) |
-| **Receptor** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
+| **Sender** | record, flutter_foreground_task, material_ui, google_fonts, flutter_animate, phosphor_flutter, lucide_icons_flutter, flutter_svg, siri_wave, lottie, flutter_native_splash, flutter_lints | [mobile_emisor/README.md](mobile_emisor/README.md) |
+| **Receiver** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
 
-La red UDP usa solo la librería estándar (`dart:io` con `RawDatagramSocket` en el emisor y `socket` en el receptor), y el TTS del receptor usa SAPI vía PowerShell.
+UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver), and the receiver's TTS uses SAPI via PowerShell.
 
-### ¿Por qué estas dependencias?
+### Why these dependencies?
 
-- **Captura de audio (`record` + `PcmPacketizer` propio):** `record` da streaming PCM en Android y gestiona el permiso de micrófono; el empaquetado a bloques de 1920 bytes se hace a mano porque el plugin no garantiza tamaños fijos.
-- **Audio del receptor (`sounddevice` + PortAudio):** expone los dispositivos del sistema (necesario para `CABLE Input`) y permite reproducir en streaming con un callback de bajo nivel, sin retrasos; es la única dependencia en ejecución.
-- **Servicio en primer plano (`flutter_foreground_task`):** mantiene la captura viva con la pantalla apagada y la notificación permanente que Android exige para un micrófono activo.
-- **Tipografía y animaciones (`google_fonts`, `flutter_animate`, `lottie`, `siri_wave`):** `google_fonts` aplica las tres familias del diseño sin empaquetar fuentes; `flutter_animate` resuelve transiciones declarativas; `lottie` reproduce la animación del WiFi y `siri_wave` dibuja la onda reactiva al nivel de audio.
-- **Desarrollo y empaquetado (`flutter_lints`, `flutter_native_splash`, `PyInstaller`):** `flutter_lints` fija reglas de análisis; `flutter_native_splash` genera el splash nativo desde una sola imagen; `PyInstaller` convierte el receptor en un `.exe` único sin consola, incluyendo la DLL de PortAudio.
+- **Audio capture (`record` + a custom `PcmPacketizer`):** `record` provides PCM streaming on Android and handles the microphone permission; packing into 1920-byte blocks is done by hand because the plugin does not guarantee fixed sizes.
+- **Receiver audio (`sounddevice` + PortAudio):** it exposes the system devices (needed for `CABLE Input`) and allows streaming playback with a low-level callback, without delays; it is the only runtime dependency.
+- **Foreground service (`flutter_foreground_task`):** it keeps capture alive with the screen off and shows the permanent notification Android requires for an active microphone.
+- **Typography and animations (`google_fonts`, `flutter_animate`, `lottie`, `siri_wave`):** `google_fonts` applies the three families from the design without bundling fonts; `flutter_animate` handles declarative transitions; `lottie` plays the WiFi animation and `siri_wave` draws the wave that reacts to the audio level.
+- **Development and packaging (`flutter_lints`, `flutter_native_splash`, `PyInstaller`):** `flutter_lints` fixes the analysis rules; `flutter_native_splash` generates the native splash from a single image; `PyInstaller` turns the receiver into a single console-less `.exe`, including the PortAudio DLL.
 
-## Correr el proyecto localmente
+## Running the project locally
 
-### How to run Mobile APP
+### How to run the Mobile App
 
-- Requiere el SDK de Flutter instalado en el entorno de desarrollo.
-- Conecta el teléfono por USB con la depuración USB activada (o por ADB inalámbrico) y comprueba que Flutter lo detecta:
+- Requires the Flutter SDK installed in the development environment.
+- Connect the phone over USB with USB debugging enabled (or over wireless ADB) and check that Flutter detects it:
 
 ```bash
 cd mobile_emisor
 flutter pub get
-flutter devices          # lista los dispositivos conectados y su ID
+flutter devices          # lists the connected devices and their IDs
 flutter run -d <device-id>
 ```
 
-`<device-id>` es el identificador que muestra `flutter devices` (el serial del teléfono o algo como `192.168.1.50:5555` si usas ADB por WiFi). Si solo hay un dispositivo conectado, `flutter run` sin `-d` es suficiente.
+`<device-id>` is the identifier shown by `flutter devices` (the phone's serial number or something like `192.168.1.50:5555` if you use ADB over WiFi). If only one device is connected, `flutter run` without `-d` is enough.
 
-### How to run the receptor
+### How to run the receiver
 
-Solo funciona en Windows, porque reproduce el audio en **VB-CABLE** y usa dispositivos de audio del sistema. Para probarlo localmente:
+It only works on Windows, because it plays audio into **VB-CABLE** and uses the system's audio devices. To test it locally:
 
-- Tener instalado **Python 3.12** y **VB-CABLE** (debe existir la salida `CABLE Input`).
-- Instalar la dependencia del receptor:
+- Have **Python 3.12** and **VB-CABLE** installed (the `CABLE Input` output must exist).
+- Install the receiver's dependency:
 
 ```bash
 py -3.12 -m pip install -r receptor/requirements.txt
 ```
 
-- Arrancar el receptor y dejar la consola abierta mientras se transmite:
+- Start the receiver and leave the console open while streaming:
 
 ```bash
 py.exe -3.12 receptor/receptor.py
 ```
 
-El receptor se queda escuchando en el puerto **5005** y mostrará en consola cuándo el emisor se conecta y empieza a llegar audio. Si VB-CABLE no está instalado o no se puede usar, termina con un error explícito. Para escuchar la prueba, selecciona `CABLE Output` como entrada en la aplicación donde quieras recibir el micrófono.
+The receiver keeps listening on port **5005** and will print to the console when the sender connects and audio starts arriving. If VB-CABLE is not installed or cannot be used, it exits with an explicit error. To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
 
-## Decisiones de diseño
+## Design decisions
 
-- **Protocolo de transporte: UDP.** Prioriza baja latencia sobre fiabilidad; se tolera la pérdida de algún paquete antes que introducir retrasos. se implementa con `RawDatagramSocket` de `dart:io` (sin dependencias adicionales), reempaquetando el PCM en paquetes de tamaño fijo.
+- **Transport protocol: UDP.** It prioritizes low latency over reliability; losing the occasional packet is tolerated rather than introducing delays. It is implemented with `dart:io`'s `RawDatagramSocket` (no extra dependencies), repacketizing the PCM into fixed-size packets.
 
-- **Siempre reproduce en VB-CABLE** (`CABLE Input`), porque el objetivo del proyecto es enrutar el audio a otra aplicación como micrófono virtual. Si VB-CABLE no está instalado, deshabilitado o no puede reproducir audio, el receptor falla con un error explícito en lugar de usar otra salida.
+- **Always plays to VB-CABLE** (`CABLE Input`), because the goal of the project is to route the audio into another application as a virtual microphone. If VB-CABLE is not installed, disabled or cannot play audio, the receiver fails with an explicit error instead of using another output.
 
-- **Red:** pensado para WiFi local; emisor y receptor deben estar en la misma red.
+- **Network:** designed for local WiFi; sender and receiver must be on the same network.
 
-- **Formato de audio:** PCM 16 bits con signo, mono, 48 kHz, sin cabecera. Cada datagrama UDP lleva 20 ms de audio (1920 bytes). El receptor y el emisor deben respetar este formato.
+- **Audio format:** signed 16-bit PCM, mono, 48 kHz, headerless. Each UDP datagram carries 20 ms of audio (1920 bytes). The receiver and the sender must respect this format.
 
-- **Seguridad: el audio viaja sin cifrar por UDP.** Es una decisión deliberada, no una omisión. El objetivo es una red doméstica de confianza y el flujo debe seguir siendo *abrir la app y pulsar un botón*.
-  - **Alcance:** pensado para redes locales de confianza; el sondeo y el audio se mueven dentro de la misma WiFi.
-  - **Tradeoff:** cifrar el UDP añade emparejamiento (por ejemplo, generar y escanear un QR desde la terminal), gestión de claves y más superficie de error. Para una prueba local, ese coste de usabilidad pesa más que el riesgo de que alguien escuche el audio dentro de la propia red.
-  - **Recomendación:** en redes no confiables (públicas, compartidas o con desconocidos), usar una VPN de malla como WireGuard o Tailscale en lugar de transportar el audio en claro.
+- **Security: the audio travels unencrypted over UDP.** This is a deliberate decision, not an oversight. The goal is a trusted home network and the flow must remain *open the app and press a button*.
+  - **Scope:** designed for trusted local networks; discovery and audio stay within the same WiFi.
+  - **Trade-off:** encrypting the UDP transport adds pairing (for example, generating and scanning a QR code from the terminal), key management and more room for error. For a local test, that usability cost weighs more than the risk of someone listening to the audio within the network itself.
+  - **Recommendation:** on untrusted networks (public, shared or with strangers), use a mesh VPN such as WireGuard or Tailscale instead of carrying the audio in the clear.
 
 ## Repository Layout
 
 ```text
 cellphone-speaker/
-├── mobile_emisor/        # Emisor Android: Flutter/Dart + proyecto Android (Kotlin/Gradle)
-├── receptor/             # Receptor Windows: Python 3.12 (empaquetado con PyInstaller)
-├── README.md             # Documentación general y contrato del protocolo
-├── AGENTS.md             # Guía para agentes/colaboradores
-└── LICENSE               # Licencia del proyecto
+├── mobile_emisor/        # Android sender: Flutter/Dart + Android project (Kotlin/Gradle)
+├── receptor/             # Windows receiver: Python 3.12 (packaged with PyInstaller)
+├── README.md             # General documentation and protocol contract
+├── AGENTS.md             # Guide for agents/contributors
+└── LICENSE               # Project license
 ```
 
-[← Emisor README](mobile_emisor/README.md) · [Receptor README →](receptor/README.md)
+[← Sender README](mobile_emisor/README.md) · [Receiver README →](receptor/README.md)

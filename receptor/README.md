@@ -1,33 +1,33 @@
-# Receptor en Python (Windows)
+# Receiver in Python (Windows)
 
-La carpeta [`receptor/`](receptor/) contiene el receptor. Escucha al emisor por UDP, responde su sondeo (`CSPKPING` → `CSPKPONG`) y reproduce el PCM recibido en VB-CABLE. También conserva la síntesis de voz con SAPI para pruebas.
+The [`receptor/`](receptor/) folder contains the receiver. It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE. It also keeps the SAPI text-to-speech synthesis for testing.
 
-- Requiere **Python 3.12 para Windows**.
-- La única dependencia es `sounddevice` (ver [`receptor/requirements.txt`](receptor/requirements.txt)).
-- Instalación: `py -3.12 -m pip install -r receptor/requirements.txt`.
+- Requires **Python 3.12 for Windows**.
+- The only dependency is `sounddevice` (see [`receptor/requirements.txt`](receptor/requirements.txt)).
+- Installation: `py -3.12 -m pip install -r receptor/requirements.txt`.
 
-La lógica está separada en módulos:
+The logic is split into modules:
 
-- `receptor.py`: flujo principal de desarrollo y argumentos de línea de comandos.
-- `production.py`: punto de entrada ligero y silencioso para el `.exe` oficial.
-- `protocol.py`: formato de audio y paquetes de sondeo compartidos con el emisor.
-- `audio/vb_cable.py`: búsqueda, elección y validación de la salida de VB-CABLE.
-- `audio/playback.py`: reproducción puntual (síntesis) y flujo continuo (UDP).
-- `audio/tts.py`: síntesis de voz con SAPI.
-- `net/udp_receiver.py`: socket UDP, respuesta al sondeo y paso del PCM al reproductor.
+- `receptor.py`: main development flow and command-line arguments.
+- `production.py`: lightweight, silent entry point for the official `.exe`.
+- `protocol.py`: audio format and probe packets shared with the sender.
+- `audio/vb_cable.py`: lookup, selection and validation of the VB-CABLE output.
+- `audio/playback.py`: one-shot playback (synthesis) and continuous streaming (UDP).
+- `audio/tts.py`: SAPI text-to-speech synthesis.
+- `net/udp_receiver.py`: UDP socket, probe response and passing the PCM to the player.
 
-## Versión de producción (`.exe`)
+## Production version (`.exe`)
 
-`production.py` es la versión pensada para distribuirse como ejecutable. No acepta argumentos ni escribe en consola: escucha en el puerto `5005`, reproduce en VB-CABLE y, si no puede arrancar, muestra un cuadro de diálogo nativo de Windows con el error. `receptor.py` se mantiene como versión de desarrollo, con sus mensajes y opciones, para seguir probando con el emisor.
+`production.py` is the version intended to be distributed as an executable. It takes no arguments and writes nothing to the console: it listens on port `5005`, plays into VB-CABLE and, if it cannot start, shows a native Windows dialog box with the error. `receptor.py` remains the development version, with its messages and options, so you can keep testing with the sender.
 
-También se puede probar sin empaquetar (no imprime nada en consola):
+You can also try it without packaging it (it prints nothing to the console):
 
 ```bash
 py.exe -3.12 receptor/production.py
 ```
 
-El `.exe` todavía no se genera en el repositorio; el empaquetado se prepara con
-PyInstaller. En Windows:
+The `.exe` is not generated in the repository yet; packaging is prepared with
+PyInstaller. On Windows:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
@@ -35,52 +35,52 @@ cd receptor
 .\build_exe.ps1
 ```
 
-El resultado queda en `receptor/dist/CellphoneSpeakerReceptor.exe`. El spec incluye `sounddevice` y su DLL de PortAudio (`_sounddevice_data`), y genera un único archivo sin ventana de consola. Los directorios `build/` y `dist/` están ignorados por git.
+The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
 
 ## Tests
 
-Los tests son locales y no necesitan Windows, VB-CABLE ni dispositivos de audio: `sounddevice` se sustituye por un doble en memoria que guarda lo que se habría reproducido. Cubren el flujo principal (sondeo `CSPKPING`, filtrado y tamaño de los paquetes, conversión a estéreo y búfer de salida), no el CLI ni las opciones de desarrollo.
+The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), not the CLI or the development options.
 
 ```bash
 cd receptor
 python3 -m unittest discover -s tests -v
 ```
 
-Desde Windows, con el Python del receptor:
+From Windows, with the receiver's Python:
 
 ```bash
 py.exe -3.12 -m unittest discover -s tests -v
 ```
 
-WSL no puede abrir los dispositivos de audio de Windows, así que el receptor debe ejecutarse con el Python de Windows (invocado desde WSL mediante interop):
+WSL cannot open Windows audio devices, so the receiver must be run with the Windows Python (invoked from WSL through interop):
 
 ```bash
 py.exe -3.12 receptor/receptor.py
 ```
 
-Opciones útiles:
+Useful options:
 
-- `-t`, `--text "palabra"`: sintetiza y reproduce una sola frase y termina.
-- `--listen`: fuerza el modo de escucha (es el predeterminado).
-- `-p`, `--port`: puerto UDP donde escuchar (predeterminado: `5005`).
-- `--host`: interfaz local donde escuchar (predeterminado: todas).
-- `-l`, `--list-devices`: lista los dispositivos de salida disponibles.
+- `-t`, `--text "word"`: synthesizes and plays a single phrase and exits.
+- `--listen`: forces listening mode (it is the default).
+- `-p`, `--port`: UDP port to listen on (default: `5005`).
+- `--host`: local interface to listen on (default: all).
+- `-l`, `--list-devices`: lists the available output devices.
 
-Registro en consola durante el desarrollo: cuando llega audio, el receptor muestra `Emisor conectado`, luego `Audio recibido: primer paquete de ... desde IP:puerto` y, cada 2 segundos, un resumen `Recibiendo audio: N paquetes (...)` para confirmar que el flujo sigue vivo. Al desconectarse el emisor o cerrar con `Ctrl+C` imprime `Recepción terminada` con el total de paquetes y bytes. Esto permite comprobar de un vistazo que un emisor (por ejemplo, el emisor de prueba) llegó sin perderse por el camino.
+Console logging during development: when audio arrives, the receiver shows `Emisor conectado`, then `Audio recibido: primer paquete de ... desde IP:puerto` and, every 2 seconds, a `Recibiendo audio: N paquetes (...)` summary to confirm the stream is still alive. When the sender disconnects or you close with `Ctrl+C`, it prints `Recepción terminada` with the total packet and byte counts. This lets you check at a glance that a sender (for example, the test sender) arrived without being lost along the way.
 
-Si el sondeo falla, el script lo indica; si funciona, el receptor muestra sus mensajes habituales y el tono se reproduce en VB-CABLE.
+If the probe fails, the script says so; if it works, the receiver shows its usual messages and the tone is played into VB-CABLE.
 
-El script busca siempre la salida de **VB-CABLE** (`CABLE Input` o `Output (VB-Audio Point)`) y comprueba que puede reproducir en ella antes de enviar nada. Si no encuentra el dispositivo o no consigue abrirlo, termina con un error; no usa la salida física de Windows como respaldo.
+The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (VB-Audio Point)`) and checks that it can play into it before sending anything. If it cannot find the device or fails to open it, it exits with an error; it does not use the physical Windows output as a fallback.
 
 ```bash
 py.exe -3.12 receptor/receptor.py --list-devices
-py.exe -3.12 receptor/receptor.py --text "hola mundo"
+py.exe -3.12 receptor/receptor.py --text "hello world"
 ```
 
-## Requisitos
+## Requirements
 
-- Flutter SDK para desarrollar y compilar el emisor.
-- Dispositivo Android para ejecutar el emisor.
-- Python 3.12 en Windows para ejecutar el receptor.
-- Teléfono y PC en la misma red WiFi.
-- VB-CABLE instalado y con `CABLE Input` habilitado como dispositivo de reproducción.
+- Flutter SDK to develop and build the sender.
+- Android device to run the sender.
+- Python 3.12 on Windows to run the receiver.
+- Phone and PC on the same WiFi network.
+- VB-CABLE installed with `CABLE Input` enabled as a playback device.
