@@ -2,6 +2,13 @@
 
 Usar un teléfono Android como micrófono inalámbrico a través de la red WiFi local. El teléfono captura el audio y lo envía a la PC, que lo reproduce.
 
+## Cómo funciona?
+
+1. El usuario pulsa el botón de búsqueda en la APP mobil, y este empezara a buscar un receptor por broadcast UDP.
+2. El receptor responde y el emisor guarda su IP.
+3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
+4. El receptor recibe los paquetes y reproduce el audio.
+
 ## Stack
 
 El proyecto se compone de dos aplicaciones:
@@ -20,14 +27,13 @@ El proyecto se compone de dos aplicaciones:
 
 La red UDP usa solo la librería estándar (`dart:io` con `RawDatagramSocket` en el emisor y `socket` en el receptor), y el TTS del receptor usa SAPI vía PowerShell.
 
-## Cómo funciona
+### ¿Por qué estas dependencias?
 
-La idea de uso es simple: abrir la app en el teléfono, pulsar un botón y que la PC empiece a escuchar. Flujo básico:
-
-1. El usuario pulsa el botón de búsqueda y el emisor busca un receptor por broadcast UDP.
-2. El receptor responde y el emisor guarda su IP.
-3. El emisor captura el audio del micrófono, lo empaqueta y lo envía por UDP.
-4. El receptor recibe los paquetes y reproduce el audio.
+- **Captura de audio (`record` + `PcmPacketizer` propio):** `record` da streaming PCM en Android y gestiona el permiso de micrófono; el empaquetado a bloques de 1920 bytes se hace a mano porque el plugin no garantiza tamaños fijos.
+- **Audio del receptor (`sounddevice` + PortAudio):** expone los dispositivos del sistema (necesario para `CABLE Input`) y permite reproducir en streaming con un callback de bajo nivel, sin retrasos; es la única dependencia en ejecución.
+- **Servicio en primer plano (`flutter_foreground_task`):** mantiene la captura viva con la pantalla apagada y la notificación permanente que Android exige para un micrófono activo.
+- **Tipografía y animaciones (`google_fonts`, `flutter_animate`, `lottie`, `siri_wave`):** `google_fonts` aplica las tres familias del diseño sin empaquetar fuentes; `flutter_animate` resuelve transiciones declarativas; `lottie` reproduce la animación del WiFi y `siri_wave` dibuja la onda reactiva al nivel de audio.
+- **Desarrollo y empaquetado (`flutter_lints`, `flutter_native_splash`, `PyInstaller`):** `flutter_lints` fija reglas de análisis; `flutter_native_splash` genera el splash nativo desde una sola imagen; `PyInstaller` convierte el receptor en un `.exe` único sin consola, incluyendo la DLL de PortAudio.
 
 ## Correr el proyecto localmente
 
