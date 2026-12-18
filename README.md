@@ -4,10 +4,27 @@ Use an Android phone as a wireless microphone over the local WiFi network. The p
 
 ## How does it work?
 
-1. The user taps the search button in the mobile app, and it starts looking for a receiver over UDP broadcast.
-2. The receiver responds and the sender stores its IP.
-3. The sender captures microphone audio, packetizes it and sends it over UDP.
-4. The receiver gets the packets and plays the audio.
+1. Tap search: the app broadcasts a UDP ping on port 5005 and the receiver replies with its IP.
+2. The app captures the microphone and sends the audio packets to that IP.
+3. The receiver plays the packets into VB-CABLE, through `CABLE Output` as the output.
+4. If the receiver stops answering, the app stops sending and searches for it again.
+
+```text
+[ Phone mic ]
+      │
+      ▼
+[ Flutter app ]        captures audio, splits it into 20 ms PCM packets
+      │
+      │  UDP :5005 over local WiFi
+      ▼
+[ Python receiver ]    keeps only complete 1920-byte packets, queues them
+      │
+      ▼
+[ VB-CABLE ]           plays audio into the virtual CABLE Input device
+      │
+      ▼
+[ Discord / OBS ]      reproduces the audio through CABLE Output as the microphone
+```
 
 ## Stack
 
@@ -26,14 +43,6 @@ The project is made up of two applications:
 | **Receiver** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
 
 UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver), and the receiver's TTS uses SAPI via PowerShell.
-
-### Why these dependencies?
-
-- **Audio capture (`record` + a custom `PcmPacketizer`):** `record` provides PCM streaming on Android and handles the microphone permission; packing into 1920-byte blocks is done by hand because the plugin does not guarantee fixed sizes.
-- **Receiver audio (`sounddevice` + PortAudio):** it exposes the system devices (needed for `CABLE Input`) and allows streaming playback with a low-level callback, without delays; it is the only runtime dependency.
-- **Foreground service (`flutter_foreground_task`):** it keeps capture alive with the screen off and shows the permanent notification Android requires for an active microphone.
-- **Typography and animations (`google_fonts`, `flutter_animate`, `lottie`, `siri_wave`):** `google_fonts` applies the three families from the design without bundling fonts; `flutter_animate` handles declarative transitions; `lottie` plays the WiFi animation and `siri_wave` draws the wave that reacts to the audio level.
-- **Development and packaging (`flutter_lints`, `flutter_native_splash`, `PyInstaller`):** `flutter_lints` fixes the analysis rules; `flutter_native_splash` generates the native splash from a single image; `PyInstaller` turns the receiver into a single console-less `.exe`, including the PortAudio DLL.
 
 ## Running the project locally
 
