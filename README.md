@@ -2,6 +2,8 @@
 
 Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
+![PocketMic Animation Dummy](mobile_emisor/assets/logo/pocketMicLogo.png)
+
 ## How does it work?
 
 1. Tap search: the app broadcasts a UDP ping on port 5005 and the receiver replies with its IP.
@@ -43,6 +45,22 @@ The project is made up of two applications:
 | **Receiver** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
 
 UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver), and the receiver's TTS uses SAPI via PowerShell.
+
+## Quick start
+
+The installable builds (Android APK and Windows receiver) are not published yet, so the [Releases](https://github.com/Raghart/cellphone-speaker/releases) page has no downloads. Until they are available, see [Running the project locally](#running-the-project-locally) to try the project from source. This is the intended flow for non-developers once the builds are released — replace the placeholder links and remove this note when they are published.
+
+**What you need:** a Windows PC, an Android phone, and both connected to the same WiFi network.
+
+1. **Install VB-CABLE on the PC.** Download it from [VB-Audio](https://vb-audio.com/Cable/), run the installer as administrator and reboot. This creates the virtual audio device the receiver plays into.
+
+2. **Download and run the receiver.** Get the receiver `.exe` from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and double-click it. There is no window: it starts listening on port `5005` and shows an error dialog if it cannot start (for example, if VB-CABLE is missing). Windows SmartScreen may warn about an unknown publisher; use *More info → Run anyway*.
+
+3. **Install the sender on the phone.** Download the APK from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and open it on the phone to install it. You may have to allow *Install unknown apps* for the browser or file manager you use.
+
+4. **Connect.** With the receiver running and both devices on the same WiFi, open the app and tap the search button. The app finds the receiver on its own and shows it as connected; then tap the record button to start sending audio.
+   
+5. **Use it as a microphone.** In Discord, OBS, Zoom or any other app, select `CABLE Output` as the input device. To listen to it yourself, enable *Listen to this device* on that device in the Windows sound settings.
 
 ## Running the project locally
 
@@ -91,7 +109,7 @@ The receiver keeps listening on port **5005** and will print to the console when
 
 - **Security: the audio travels unencrypted over UDP.** This is a deliberate decision, not an oversight. The goal is a trusted home network and the flow must remain *open the app and press a button*.
   - **Scope:** designed for trusted local networks; discovery and audio stay within the same WiFi.
-  - **Trade-off:** encrypting the UDP transport adds pairing (for example, generating and scanning a QR code from the terminal), key management and more room for error. For a local test, that usability cost weighs more than the risk of someone listening to the audio within the network itself.
+  - **Trade-off:** encrypting the UDP transport adds pairing, key management and more room for error. For a local test, that usability cost weighs more than the risk of someone listening to the audio within the network itself.
   - **Recommendation:** on untrusted networks (public, shared or with strangers), use a mesh VPN such as WireGuard or Tailscale instead of carrying the audio in the clear.
 
 ## Repository Layout
