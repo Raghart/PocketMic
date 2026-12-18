@@ -79,4 +79,15 @@ El receptor se queda escuchando en el puerto **5005** y mostrará en consola cu�
   - **Tradeoff:** cifrar el UDP añade emparejamiento (por ejemplo, generar y escanear un QR desde la terminal), gestión de claves y más superficie de error. Para una prueba local, ese coste de usabilidad pesa más que el riesgo de que alguien escuche el audio dentro de la propia red.
   - **Recomendación:** en redes no confiables (públicas, compartidas o con desconocidos), usar una VPN de malla como WireGuard o Tailscale en lugar de transportar el audio en claro.
 
+## Repository Layout
+
+```text
+cellphone-speaker/
+├── mobile_emisor/        # Emisor Android: Flutter/Dart + proyecto Android (Kotlin/Gradle)
+├── receptor/             # Receptor Windows: Python 3.12 (empaquetado con PyInstaller)
+├── README.md             # Documentación general y contrato del protocolo
+├── AGENTS.md             # Guía para agentes/colaboradores
+└── LICENSE               # Licencia del proyecto
+```
+
 [← Emisor README](mobile_emisor/README.md) · [Receptor README →](receptor/README.md)
