@@ -44,7 +44,7 @@ The project is made up of two applications:
 | **Sender** | record, flutter_foreground_task, material_ui, google_fonts, flutter_animate, phosphor_flutter, lucide_icons_flutter, flutter_svg, siri_wave, lottie, flutter_native_splash, flutter_lints | [mobile_emisor/README.md](mobile_emisor/README.md) |
 | **Receiver** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
 
-UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver), and the receiver's TTS uses SAPI via PowerShell.
+UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver).
 
 ## Quick start
 
@@ -95,7 +95,7 @@ py -3.12 -m pip install -r receptor/requirements.txt
 py.exe -3.12 receptor/receptor.py
 ```
 
-The receiver keeps listening on port **5005** and will print to the console when the sender connects and audio starts arriving. If VB-CABLE is not installed or cannot be used, it exits with an explicit error. To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
+The receiver keeps listening on port **5005** and writes logs (startup, VB-CABLE device, sender connected, errors) to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
 
 ## Design decisions
 

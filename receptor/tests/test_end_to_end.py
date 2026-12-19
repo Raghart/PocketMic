@@ -48,12 +48,10 @@ class EndToEndFixture(unittest.TestCase):
         self.player.start()
         self.stream = FakeRawOutputStream.instances[-1]
 
-        self.logs: list[str] = []
         self.receiver = UdpAudioReceiver(
             self.player,
             host="127.0.0.1",
             port=0,
-            log=self.logs.append,
         )
         self.host, self.port = self.receiver.address
 
@@ -125,15 +123,6 @@ class MonoEndToEndTest(EndToEndFixture):
         self.assertEqual(rendered, payload)
         self.assertEqual(self.player.underflows, 0)
         self.assertEqual(self.player.dropped_bytes, 0)
-        self.assertEqual(
-            self.logs,
-            [
-                f"Emisor conectado: 127.0.0.1:{self.client.getsockname()[1]}",
-                "Audio recibido: primer paquete de "
-                f"{BYTES_PER_PACKET} bytes desde "
-                f"127.0.0.1:{self.client.getsockname()[1]}",
-            ],
-        )
 
 
 class StereoOutputTest(EndToEndFixture):

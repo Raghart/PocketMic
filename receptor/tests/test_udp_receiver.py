@@ -39,12 +39,10 @@ def audio_packet(seed: int = 0) -> bytes:
 class UdpAudioReceiverTest(unittest.TestCase):
     def setUp(self) -> None:
         self.player = RecordingPlayer()
-        self.logs: list[str] = []
         self.receiver = UdpAudioReceiver(
             self.player,
             host="127.0.0.1",
             port=0,
-            log=self.logs.append,
         )
         self.host, self.port = self.receiver.address
 
@@ -78,6 +76,10 @@ class UdpAudioReceiverTest(unittest.TestCase):
             time.sleep(0.01)
         return False
 
+    def _peer(self, client: socket.socket | None = None) -> str:
+        port = (client or self.client).getsockname()[1]
+        return f"127.0.0.1:{port}"
+
     def _ping(self) -> None:
         self._send(PING_PACKET)
         reply, _ = self.client.recvfrom(1024)
@@ -104,32 +106,27 @@ class UdpAudioReceiverTest(unittest.TestCase):
     def test_audio_arrival_is_logged(self) -> None:
         packet = audio_packet(seed=3)
 
-        self._send(packet)
+        with self.assertLogs("net.udp_receiver", level="INFO") as logs:
+            self._send(packet)
+            self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
 
-        self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
-        peer = f"127.0.0.1:{self.client.getsockname()[1]}"
-        self.assertIn(f"Emisor conectado: {peer}", self.logs)
         self.assertIn(
-            f"Audio recibido: primer paquete de {BYTES_PER_PACKET} bytes "
-            f"desde {peer}",
-            self.logs,
+            f"INFO:net.udp_receiver:Emisor conectado: {self._peer()}",
+            logs.output,
         )
-        self.assertEqual(self.receiver.received_packets, 1)
-        self.assertEqual(self.receiver.received_bytes, BYTES_PER_PACKET)
 
-    def test_close_reports_received_audio(self) -> None:
+    def test_close_logs_disconnected_sender(self) -> None:
         packet = audio_packet(seed=4)
 
-        self._send(packet)
-        self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
+        with self.assertLogs("net.udp_receiver", level="INFO") as logs:
+            self._send(packet)
+            self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
+            peer = self._peer()
+            self.receiver.close()
 
-        self.receiver.close()
-
-        peer = f"127.0.0.1:{self.client.getsockname()[1]}"
         self.assertIn(
-            f"Recepción terminada: 1 paquetes "
-            f"({BYTES_PER_PACKET / 1024:.1f} KiB) desde {peer}",
-            self.logs,
+            f"INFO:net.udp_receiver:Emisor desconectado: {peer}",
+            logs.output,
         )
 
     def test_packets_with_wrong_size_are_ignored(self) -> None:
@@ -157,10 +154,6 @@ class UdpAudioReceiverTest(unittest.TestCase):
         self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 2))
 
         self.assertEqual(self.player.resets, 1)
-        self.assertEqual(
-            [entry for entry in self.logs if entry.startswith("Emisor conectado")],
-            [f"Emisor conectado: 127.0.0.1:{self.client.getsockname()[1]}"],
-        )
 
         # Un emisor distinto empieza una transmisión nueva.
         other = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -171,9 +164,25 @@ class UdpAudioReceiverTest(unittest.TestCase):
         self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 3))
 
         self.assertEqual(self.player.resets, 2)
+
+    def test_close_logs_disconnection_of_new_peer(self) -> None:
+        other = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(other.close)
+        other.bind(("127.0.0.1", 0))
+
+        with self.assertLogs("net.udp_receiver", level="INFO") as logs:
+            self._send(audio_packet(seed=5))
+            self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 1))
+            self._send(audio_packet(seed=6), client=other)
+            self.assertTrue(self._wait_for(lambda: len(self.player.chunks) == 2))
+
         self.assertIn(
-            f"Emisor conectado: 127.0.0.1:{other.getsockname()[1]}",
-            self.logs,
+            f"INFO:net.udp_receiver:Emisor desconectado: {self._peer()}",
+            logs.output,
+        )
+        self.assertIn(
+            f"INFO:net.udp_receiver:Emisor conectado: {self._peer(other)}",
+            logs.output,
         )
 
 

@@ -31,31 +31,6 @@ def looks_like_cable(name: str) -> bool:
     )
 
 
-def list_output_devices() -> None:
-    """Imprime los dispositivos de salida disponibles y sus índices."""
-    default_output = -1
-    if isinstance(sd.default.device, (tuple, list)) and len(sd.default.device) > 1:
-        default_output = sd.default.device[1]
-
-    print("Dispositivos de salida:")
-    for index, info in enumerate(sd.query_devices()):
-        if info["max_output_channels"] <= 0:
-            continue
-
-        markers = []
-        if looks_like_cable(info["name"]):
-            markers.append("VB-CABLE")
-        if index == default_output:
-            markers.append("predeterminado")
-        suffix = f" [{', '.join(markers)}]" if markers else ""
-
-        rate = float(info["default_samplerate"])
-        print(
-            f"  {index:>3}  {info['name']}{suffix} "
-            f"({rate:.0f} Hz, {info['max_output_channels']} canales)"
-        )
-
-
 def find_cable_output_devices() -> list[int]:
     """Devuelve todas las salidas que corresponden a VB-CABLE (una por host API)."""
     candidates = []
@@ -111,8 +86,7 @@ def resolve_cable_output(
     if not candidates:
         raise RuntimeError(
             "No encontré la salida de VB-CABLE ('CABLE Input'). Instala el "
-            "driver, activa 'CABLE Input' como dispositivo de reproducción y "
-            "revisa --list-devices."
+            "driver y activa 'CABLE Input' como dispositivo de reproducción."
         )
 
     candidates.sort(key=cable_candidate_rank)

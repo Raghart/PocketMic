@@ -3,20 +3,15 @@
 from __future__ import annotations
 
 import array
+import logging
 import sys
 import threading
 import time
-import wave
-from pathlib import Path
 from typing import Any
 
 import sounddevice as sd
 
 from protocol import SAMPLE_WIDTH_BYTES
-
-# Un poco de silencio ayuda a que otra aplicación detecte el principio y el final.
-LEADING_SILENCE_SECONDS = 0.25
-TRAILING_SILENCE_SECONDS = 0.40
 
 # Duración del silencio con el que comprobamos que VB-CABLE puede reproducir.
 PROBE_DURATION_SECONDS = 0.10
@@ -24,6 +19,8 @@ PROBE_DURATION_SECONDS = 0.10
 # Ajustes del flujo continuo que alimenta la recepción UDP.
 PREBUFFER_SECONDS = 0.10
 MAX_BUFFER_SECONDS = 0.50
+
+_logger = logging.getLogger(__name__)
 
 
 def convert_channels(data: bytes, source: int, target: int) -> bytes:
@@ -75,7 +72,7 @@ def play_audio_bytes(
             if status.output_underflow:
                 underflow.set()
             elif not status.priming_output:
-                print(f"Advertencia de audio: {status}", file=sys.stderr)
+                _logger.warning("Advertencia de audio: %s", status)
 
         end = min(position + len(outdata), total)
         chunk = audio[position:end]
@@ -111,29 +108,6 @@ def play_audio_bytes(
             "VB-CABLE sufrió un desbordamiento de salida (output underflow) "
             "durante la reproducción."
         )
-
-
-def play_wav(wav_path: Path, device: int, channels: int) -> None:
-    """Reproduce un WAV por VB-CABLE, esperando a que termine."""
-    with wave.open(str(wav_path), "rb") as wav_file:
-        if wav_file.getsampwidth() != SAMPLE_WIDTH_BYTES:
-            raise RuntimeError("Se esperaba audio PCM de 16 bits.")
-        sample_rate = wav_file.getframerate()
-        source_channels = wav_file.getnchannels()
-        data = wav_file.readframes(wav_file.getnframes())
-
-    data = convert_channels(data, source_channels, channels)
-
-    frame_bytes = SAMPLE_WIDTH_BYTES * channels
-    leading = bytes(int(sample_rate * LEADING_SILENCE_SECONDS) * frame_bytes)
-    trailing = bytes(int(sample_rate * TRAILING_SILENCE_SECONDS) * frame_bytes)
-
-    play_audio_bytes(
-        leading + data + trailing,
-        device=device,
-        sample_rate=sample_rate,
-        channels=channels,
-    )
 
 
 class CableStreamPlayer:
@@ -236,16 +210,14 @@ class CableStreamPlayer:
     def report(self) -> None:
         """Resume posibles problemas del flujo continuo al terminar."""
         if self._dropped_bytes:
-            print(
-                "Advertencia: descarté "
-                f"{self._dropped_bytes} bytes de audio por retraso acumulado.",
-                file=sys.stderr,
+            _logger.warning(
+                "Descarté %s bytes de audio por retraso acumulado.",
+                self._dropped_bytes,
             )
         if self._underflows:
-            print(
-                "Advertencia: el búfer se quedó vacío "
-                f"{self._underflows} veces durante la recepción.",
-                file=sys.stderr,
+            _logger.warning(
+                "El búfer se quedó vacío %s veces durante la recepción.",
+                self._underflows,
             )
 
     def _callback(

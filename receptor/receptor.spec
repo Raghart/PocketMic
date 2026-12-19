@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Empaqueta la versión de producción del receptor en un único .exe."""
+"""Empaqueta el receptor en un único .exe para Windows."""
 
 import os
 from importlib.util import find_spec
@@ -20,7 +20,7 @@ for package in ("sounddevice", "_sounddevice_data"):
     hiddenimports += package_hiddenimports
 
 a = Analysis(
-    [os.path.join(SPECPATH, "production.py")],
+    [os.path.join(SPECPATH, "receptor.py")],
     pathex=[SPECPATH],
     binaries=binaries,
     datas=datas,

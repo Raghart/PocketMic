@@ -1,6 +1,6 @@
 # Receiver in Python (Windows)
 
-The [`receptor/`](receptor/) folder contains the receiver. It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE. It also keeps the SAPI text-to-speech synthesis for testing.
+The [`receptor/`](receptor/) folder contains the receiver. It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE.
 
 - Requires **Python 3.12 for Windows**.
 - The only dependency is `sounddevice` (see [`receptor/requirements.txt`](receptor/requirements.txt)).
@@ -8,23 +8,16 @@ The [`receptor/`](receptor/) folder contains the receiver. It listens to the sen
 
 The logic is split into modules:
 
-- `receptor.py`: main development flow and command-line arguments.
-- `production.py`: lightweight, silent entry point for the official `.exe`.
+- `receptor.py`: single entry point; starts logging, runs the listener and reports fatal errors.
+- `log_config.py`: rotating log file setup at `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
 - `protocol.py`: audio format and probe packets shared with the sender.
 - `audio/vb_cable.py`: lookup, selection and validation of the VB-CABLE output.
-- `audio/playback.py`: one-shot playback (synthesis) and continuous streaming (UDP).
-- `audio/tts.py`: SAPI text-to-speech synthesis.
+- `audio/playback.py`: one-shot playback (device validation) and continuous streaming (UDP).
 - `net/udp_receiver.py`: UDP socket, probe response and passing the PCM to the player.
 
-## Production version (`.exe`)
+## One version (source and `.exe`)
 
-`production.py` is the version intended to be distributed as an executable. It takes no arguments and writes nothing to the console: it listens on port `5005`, plays into VB-CABLE and, if it cannot start, shows a native Windows dialog box with the error. `receptor.py` remains the development version, with its messages and options, so you can keep testing with the sender.
-
-You can also try it without packaging it (it prints nothing to the console):
-
-```bash
-py.exe -3.12 receptor/production.py
-```
+There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. It takes no arguments: it listens on `0.0.0.0:5005`, plays into VB-CABLE and writes its log to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
 The `.exe` is not generated in the repository yet; packaging is prepared with
 PyInstaller. On Windows:
@@ -37,9 +30,21 @@ cd receptor
 
 The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
 
+## Log file
+
+The receiver only logs what helps diagnose it:
+
+- startup and shutdown;
+- the chosen VB-CABLE output, sample rate and channels;
+- the listening address;
+- sender connected / disconnected;
+- failures replying to a probe, audio warnings and fatal errors with traceback.
+
+Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, the same messages also appear in the console; the packaged `.exe` writes only to the file.
+
 ## Tests
 
-The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), not the CLI or the development options.
+The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), sender log events and the log path/writing setup.
 
 ```bash
 cd receptor
@@ -49,7 +54,7 @@ python3 -m unittest discover -s tests -v
 From Windows, with the receiver's Python:
 
 ```bash
-py.exe -3.12 -m unittest discover -s tests -v
+py -3.12 -m unittest discover -s tests -v
 ```
 
 WSL cannot open Windows audio devices, so the receiver must be run with the Windows Python (invoked from WSL through interop):
@@ -58,24 +63,7 @@ WSL cannot open Windows audio devices, so the receiver must be run with the Wind
 py.exe -3.12 receptor/receptor.py
 ```
 
-Useful options:
-
-- `-t`, `--text "word"`: synthesizes and plays a single phrase and exits.
-- `--listen`: forces listening mode (it is the default).
-- `-p`, `--port`: UDP port to listen on (default: `5005`).
-- `--host`: local interface to listen on (default: all).
-- `-l`, `--list-devices`: lists the available output devices.
-
-Console logging during development: when audio arrives, the receiver shows `Emisor conectado`, then `Audio recibido: primer paquete de ... desde IP:puerto` and, every 2 seconds, a `Recibiendo audio: N paquetes (...)` summary to confirm the stream is still alive. When the sender disconnects or you close with `Ctrl+C`, it prints `Recepción terminada` with the total packet and byte counts. This lets you check at a glance that a sender (for example, the test sender) arrived without being lost along the way.
-
-If the probe fails, the script says so; if it works, the receiver shows its usual messages and the tone is played into VB-CABLE.
-
 The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (VB-Audio Point)`) and checks that it can play into it before sending anything. If it cannot find the device or fails to open it, it exits with an error; it does not use the physical Windows output as a fallback.
-
-```bash
-py.exe -3.12 receptor/receptor.py --list-devices
-py.exe -3.12 receptor/receptor.py --text "hello world"
-```
 
 ## Requirements
 
@@ -84,3 +72,7 @@ py.exe -3.12 receptor/receptor.py --text "hello world"
 - Python 3.12 on Windows to run the receiver.
 - Phone and PC on the same WiFi network.
 - VB-CABLE installed with `CABLE Input` enabled as a playback device.
+
+
+
+De forma local deberia poner los logs en la consola y el .exe deberia publicas los logs en el .log

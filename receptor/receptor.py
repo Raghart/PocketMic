@@ -1,155 +1,95 @@
-"""Receptor de audio: escucha al emisor por UDP y reproduce en VB-CABLE."""
+# Receptor de audio: escucha al emisor por UDP y reproduce en VB-CABLE.
 
 from __future__ import annotations
 
-import argparse
+import logging
 import sys
 
 import sounddevice as sd
 
-from audio import tts
 from audio.playback import CableStreamPlayer
-from audio.vb_cable import list_output_devices, resolve_cable_output
+from audio.vb_cable import resolve_cable_output
+from log_config import configure_logging
 from net.udp_receiver import UdpAudioReceiver
 from protocol import DEFAULT_PORT, SAMPLE_RATE
 
+HOST = "0.0.0.0"
 
-def _configure_output_encoding() -> None:
-    """Evita que los acentos se vean mal al redirigir la salida desde WSL."""
-    for stream in (sys.stdout, sys.stderr):
-        if not stream.isatty() and hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+_logger = logging.getLogger(__name__)
 
 
-def _parse_port(value: str) -> int:
-    try:
-        port = int(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError("el puerto debe ser un número entero") from error
-    if not 1 <= port <= 65535:
-        raise argparse.ArgumentTypeError("el puerto debe estar entre 1 y 65535")
-    return port
+def _show_error(message: str) -> None:
+    """Avisa de un error fatal con un cuadro de diálogo nativo de Windows."""
+    if sys.platform != "win32":
+        return
 
+    import ctypes
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Escucha el audio que envía el emisor por UDP y lo reproduce en "
-            "VB-CABLE. También puede sintetizar texto con la voz de Windows."
-        ),
+    ctypes.windll.user32.MessageBoxW(
+        None,
+        message,
+        "Cellphone Speaker",
+        0x00000010,  # MB_ICONERROR
     )
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "-t",
-        "--text",
-        help=(
-            "Sintetiza y reproduce una sola frase en VB-CABLE en lugar de "
-            "escuchar al emisor."
-        ),
+
+
+def _listen() -> None:
+    """Abre VB-CABLE y atiende al emisor hasta que el proceso se detenga."""
+    device, sample_rate, channels = resolve_cable_output(
+        required_sample_rate=SAMPLE_RATE,
     )
-    mode.add_argument(
-        "--listen",
-        action="store_true",
-        help="Escucha al emisor por UDP (modo predeterminado).",
+    info = sd.query_devices(device)
+    _logger.info(
+        "Salida VB-CABLE: %s (índice %s), %s Hz, %s canal(es)",
+        info["name"],
+        device,
+        sample_rate,
+        channels,
     )
-    parser.add_argument(
-        "-l",
-        "--list-devices",
-        action="store_true",
-        help="Lista los dispositivos de salida y termina.",
-    )
-    parser.add_argument(
-        "--host",
-        default="0.0.0.0",
-        help="Interfaz local donde escuchar (predeterminado: todas).",
-    )
-    parser.add_argument(
-        "-p",
-        "--port",
-        type=_parse_port,
-        default=DEFAULT_PORT,
-        help=f"Puerto UDP donde escuchar (predeterminado: {DEFAULT_PORT}).",
-    )
-    return parser
-
-
-def _run_text(text: str) -> int:
-    try:
-        device, sample_rate, channels = resolve_cable_output()
-        info = sd.query_devices(device)
-    except (RuntimeError, sd.PortAudioError) as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-
-    print(f"Salida: {info['name']} (índice {device})")
-    print(f"Formato: {sample_rate} Hz, {channels} canal(es)")
-
-    try:
-        tts.send_text(text, device, sample_rate, channels)
-    except (RuntimeError, sd.PortAudioError) as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-
-    print("Enviado.")
-    return 0
-
-
-def _run_listener(host: str, port: int) -> int:
-    try:
-        device, sample_rate, channels = resolve_cable_output(
-            required_sample_rate=SAMPLE_RATE,
-        )
-        info = sd.query_devices(device)
-    except (RuntimeError, sd.PortAudioError) as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-
-    print(f"Salida: {info['name']} (índice {device})")
-    print(f"Formato: {sample_rate} Hz, {channels} canal(es)")
 
     player = CableStreamPlayer(
         device=device,
         sample_rate=sample_rate,
         channels=channels,
     )
+    receiver: UdpAudioReceiver | None = None
 
     try:
         player.start()
-        receiver = UdpAudioReceiver(player, host=host, port=port)
-    except (RuntimeError, OSError, sd.PortAudioError) as error:
-        player.close()
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-
-    print(f"Escuchando al emisor en {receiver.address[0]}:{receiver.address[1]}")
-
-    try:
+        receiver = UdpAudioReceiver(
+            player,
+            host=HOST,
+            port=DEFAULT_PORT,
+        )
+        _logger.info(
+            "Receptor escuchando en %s:%s",
+            receiver.address[0],
+            receiver.address[1],
+        )
         receiver.serve_forever()
-    except KeyboardInterrupt:
-        print()
-    except (RuntimeError, OSError, sd.PortAudioError) as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
     finally:
-        receiver.close()
+        if receiver is not None:
+            receiver.close()
         player.close()
-
-    player.report()
-    return 0
+        player.report()
 
 
-def main(argv: list[str] | None = None) -> int:
-    _configure_output_encoding()
-    args = build_parser().parse_args(argv)
-
-    if args.list_devices:
-        list_output_devices()
+def main() -> int:
+    """Arranca el receptor y solo avisa al usuario si no puede funcionar."""
+    configure_logging()
+    _logger.info("Iniciando receptor")
+    try:
+        _listen()
+    except KeyboardInterrupt:
+        _logger.info("Receptor detenido por el usuario")
         return 0
+    except Exception as error:
+        _logger.exception("Error fatal: %s", error)
+        _show_error(str(error))
+        return 1
 
-    if args.text:
-        return _run_text(args.text)
-
-    return _run_listener(args.host, args.port)
+    _logger.info("Receptor detenido")
+    return 0
 
 
 if __name__ == "__main__":
