@@ -1,21 +1,39 @@
 # Receiver in Python (Windows)
 
-The [`receptor/`](receptor/) folder contains the receiver. It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE.
+It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE.
 
 - Requires **Python 3.12 for Windows**.
-- Dependencies are `sounddevice`, `pystray` and `Pillow` (see [`receptor/requirements.txt`](receptor/requirements.txt)).
-- Installation: `py -3.12 -m pip install -r receptor/requirements.txt`.
+
+## Dependencies
+
+Dependencies are located in the [requirements](requirements.txt) file.
+
+- `sounddevice`. 
+- `pystray`. 
+- `Pillow`.
+
+Installation: `py -3.12 -m pip install -r receptor/requirements.txt`
+
+## Project structure
 
 The logic is split into modules:
 
-- `receptor.py`: single entry point; starts logging, runs the receiver and system tray, and reports fatal errors.
-- `tray.py`: `pystray` icon in the Windows notification area; opens the log, opens the log folder and stops the receiver.
-- `assets/pocketMicLogo.png`: circular copy of the sender logo used only as the tray icon.
-- `log_config.py`: rotating log file setup at `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
-- `protocol.py`: audio format and probe packets shared with the sender.
-- `audio/vb_cable.py`: lookup, selection and validation of the VB-CABLE output.
-- `audio/playback.py`: one-shot playback (device validation) and continuous streaming (UDP).
-- `net/udp_receiver.py`: UDP socket, probe response and passing the PCM to the player.
+```text
+receptor/
+├── receptor.py               # Single entry point: logging, receiver, tray and fatal errors
+├── tray.py                   # pystray icon: open the log, open the log folder or stop the receiver
+├── log_config.py             # Rotating log file at %LOCALAPPDATA%\CellphoneSpeaker\receptor.log
+├── protocol.py               # Audio format and probe packets shared with the sender
+├── requirements.txt          # Python 3.12 dependencies (sounddevice, pystray, Pillow)
+├── build_exe.ps1             # Builds dist\CellphoneSpeakerReceptor.exe with PyInstaller
+├── receptor.spec             # PyInstaller recipe: entry point, tray icon and bundled DLLs
+├── AGENTS.md                 # Guide for agents/contributors working on the receiver
+├── README.md                 # Receiver documentation (this file)
+├── assets/                   # Circular logo used as the tray icon
+├── audio/                    # VB-CABLE lookup, playback validation and continuous streaming
+├── net/                      # UDP socket: probe response and PCM handoff to the player
+└── tests/                    # Local tests that never touch real audio devices or pystray
+```
 
 ## One version (source and `.exe`)
 
@@ -72,11 +90,3 @@ py.exe -3.12 receptor/receptor.py
 ```
 
 The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (VB-Audio Point)`) and checks that it can play into it before sending anything. If it cannot find the device or fails to open it, it exits with an error; it does not use the physical Windows output as a fallback.
-
-## Requirements
-
-- Flutter SDK to develop and build the sender.
-- Android device to run the sender.
-- Python 3.12 on Windows to run the receiver.
-- Phone and PC on the same WiFi network.
-- VB-CABLE installed with `CABLE Input` enabled as a playback device.

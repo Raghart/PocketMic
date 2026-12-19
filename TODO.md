@@ -25,8 +25,8 @@
      - ~~The APP Icon should be different from the default one when deployed~~.
 7. GIF o captura arriba del README, ~~y un diagrama simple del flujo~~.
 8. ~~Sección "Quick start" para usuarios: instalar VB-CABLE, el receptor y el APK~~ (Schema structure is ready, need to replace the dummy links with the real ones).
-9. Solución de problemas: firewall en el puerto 5005, AP isolation del router, batería de Samsung.
+9. ~~Solución de problemas: firewall en el puerto 5005, AP isolation del router, batería de Samsung~~.
 10. ~~Licencia y atribuciones (por ejemplo, animaciones de LottieFiles)~~.
 11. Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows.
 12. Un APK de release en GitHub Releases.
-13. Una guía corta que incluya la instalación de VB-Cable.
+13. A simple CI/CD process.
