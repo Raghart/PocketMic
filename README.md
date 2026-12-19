@@ -95,7 +95,7 @@ py -3.12 -m pip install -r receptor/requirements.txt
 py.exe -3.12 receptor/receptor.py
 ```
 
-The receiver keeps listening on port **5005** and writes logs (startup, VB-CABLE device, sender connected, errors) to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
+The receiver keeps listening on port **5005** and logs relevant data like startup, VB-CABLE device, sender connected and errors. When run from source the messages go to the console, while the `.exe` writes them to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
 
 ## Design decisions
 

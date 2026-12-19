@@ -17,7 +17,7 @@ The logic is split into modules:
 
 ## One version (source and `.exe`)
 
-There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. It takes no arguments: it listens on `0.0.0.0:5005`, plays into VB-CABLE and writes its log to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
+There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. It takes no arguments: it listens on `0.0.0.0:5005` and plays into VB-CABLE. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
 The `.exe` is not generated in the repository yet; packaging is prepared with
 PyInstaller. On Windows:
@@ -40,7 +40,7 @@ The receiver only logs what helps diagnose it:
 - sender connected / disconnected;
 - failures replying to a probe, audio warnings and fatal errors with traceback.
 
-Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, the same messages also appear in the console; the packaged `.exe` writes only to the file.
+Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, messages go only to the console and no log file is created; the packaged `.exe` writes only to the file.
 
 ## Tests
 
@@ -72,7 +72,3 @@ The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (V
 - Python 3.12 on Windows to run the receiver.
 - Phone and PC on the same WiFi network.
 - VB-CABLE installed with `CABLE Input` enabled as a playback device.
-
-
-
-De forma local deberia poner los logs en la consola y el .exe deberia publicas los logs en el .log

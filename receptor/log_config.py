@@ -40,7 +40,12 @@ def log_file_path() -> Path:
 
 
 def configure_logging(*, console: bool | None = None) -> None:
-    """Registra los eventos importantes en el .log (y en consola si aplica)."""
+    """Registra los eventos en consola (código fuente) o en el .log (.exe).
+
+    En ejecución local desde el código fuente solo se escribe en la consola.
+    Cuando el empaquetado se ejecuta como `.exe` (`sys.frozen`) solo se escribe
+    en el archivo rotativo.
+    """
     global _configured
     if _configured:
         return
@@ -49,27 +54,29 @@ def configure_logging(*, console: bool | None = None) -> None:
     root = logging.getLogger()
     root.setLevel(logging.INFO)
 
-    path = log_file_path()
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        file_handler = RotatingFileHandler(
-            path,
-            maxBytes=MAX_LOG_BYTES,
-            backupCount=BACKUP_COUNT,
-            encoding="utf-8",
-        )
-    except OSError as error:
-        _warn_without_logger(f"No pude abrir el archivo de log {path}: {error}")
-    else:
-        file_handler.setFormatter(formatter)
-        root.addHandler(file_handler)
-
     if console is None:
         console = not getattr(sys, "frozen", False)
-    if console and sys.stderr is not None:
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        root.addHandler(console_handler)
+
+    if console:
+        if sys.stderr is not None:
+            console_handler = logging.StreamHandler()
+            console_handler.setFormatter(formatter)
+            root.addHandler(console_handler)
+    else:
+        path = log_file_path()
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            file_handler = RotatingFileHandler(
+                path,
+                maxBytes=MAX_LOG_BYTES,
+                backupCount=BACKUP_COUNT,
+                encoding="utf-8",
+            )
+        except OSError as error:
+            _warn_without_logger(f"No pude abrir el archivo de log {path}: {error}")
+        else:
+            file_handler.setFormatter(formatter)
+            root.addHandler(file_handler)
 
     _configured = True
 

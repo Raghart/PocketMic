@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import sys
@@ -71,6 +72,68 @@ class ConfigureLoggingTest(unittest.TestCase):
             content = log_path.read_text(encoding="utf-8")
 
         self.assertIn("INFO prueba: mensaje de arranque", content)
+
+    def test_source_run_defaults_to_console_only(self) -> None:
+        root = logging.getLogger()
+        previous_handlers = list(root.handlers)
+        previous_level = root.level
+        self.addCleanup(self._restore_root, previous_handlers, previous_level)
+        root.handlers.clear()
+        root.setLevel(logging.WARNING)
+        log_config._configured = False
+        self.addCleanup(setattr, log_config, "_configured", False)
+
+        stream = io.StringIO()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_path = Path(temp_dir) / "receptor.log"
+            with mock.patch.object(log_config, "log_file_path") as log_file_path:
+                with mock.patch.object(
+                    log_config.sys, "stderr", stream
+                ), mock.patch.object(
+                    log_config.sys, "frozen", False, create=True
+                ):
+                    log_config.configure_logging()
+                    logging.getLogger("prueba").info("mensaje local")
+                    for handler in root.handlers:
+                        handler.flush()
+                        handler.close()
+                    root.handlers.clear()
+
+            log_file_path.assert_not_called()
+            self.assertFalse(log_path.exists())
+
+        self.assertIn("INFO prueba: mensaje local", stream.getvalue())
+
+    def test_frozen_run_defaults_to_file_only(self) -> None:
+        root = logging.getLogger()
+        previous_handlers = list(root.handlers)
+        previous_level = root.level
+        self.addCleanup(self._restore_root, previous_handlers, previous_level)
+        root.handlers.clear()
+        root.setLevel(logging.WARNING)
+        log_config._configured = False
+        self.addCleanup(setattr, log_config, "_configured", False)
+
+        stream = io.StringIO()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_path = Path(temp_dir) / "receptor.log"
+            with mock.patch.object(log_config, "log_file_path", return_value=log_path):
+                with mock.patch.object(
+                    log_config.sys, "stderr", stream
+                ), mock.patch.object(
+                    log_config.sys, "frozen", True, create=True
+                ):
+                    log_config.configure_logging()
+                    logging.getLogger("prueba").info("mensaje produccion")
+                    for handler in root.handlers:
+                        handler.flush()
+                        handler.close()
+                    root.handlers.clear()
+
+            content = log_path.read_text(encoding="utf-8")
+
+        self.assertIn("INFO prueba: mensaje produccion", content)
+        self.assertEqual(stream.getvalue(), "")
 
     def _restore_root(
         self,

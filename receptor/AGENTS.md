@@ -62,9 +62,10 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   recibidos: eso era ruido de desarrollo. Se mantienen arranque, dispositivo
   VB-CABLE, dirección de escucha, conexión/desconexión del emisor, fallos al
   responder el sondeo, advertencias de audio y errores fatales con traza. El log
-  rota a 1 MB con 3 respaldos. Desde el código fuente también se escribe en
-  consola; el `.exe` empaquetado (`sys.frozen`) solo escribe al archivo. Si no
-  puede arrancar, muestra un `MessageBox` nativo de Windows con el error.
+  rota a 1 MB con 3 respaldos. Al ejecutar desde el código fuente se escribe solo
+  en consola (no se crea el archivo); el `.exe` empaquetado (`sys.frozen`) escribe
+  solo al archivo. Si no puede arrancar, muestra un `MessageBox` nativo de Windows
+  con el error.
 - **Sin CLI ni TTS:** la única versión solo escucha en `0.0.0.0:5005`; no hay
   argumentos, modo texto ni dependencia de PowerShell.
 - **WSL:** el receptor debe ejecutarse con el Python de Windows (`py.exe -3.12`)
