@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import logging
 import sys
+import threading
+from typing import Any
 
 import sounddevice as sd
 
 from audio.playback import CableStreamPlayer
 from audio.vb_cable import resolve_cable_output
-from log_config import configure_logging
+from log_config import configure_logging, log_directory, log_file_path
 from net.udp_receiver import UdpAudioReceiver
 from protocol import DEFAULT_PORT, SAMPLE_RATE
+from tray import TrayApp
 
 HOST = "0.0.0.0"
 
@@ -33,8 +36,8 @@ def _show_error(message: str) -> None:
     )
 
 
-def _listen() -> None:
-    """Abre VB-CABLE y atiende al emisor hasta que el proceso se detenga."""
+def _start_receiver() -> tuple[CableStreamPlayer, UdpAudioReceiver]:
+    """Abre VB-CABLE y deja el socket UDP listo para recibir."""
     device, sample_rate, channels = resolve_cable_output(
         required_sample_rate=SAMPLE_RATE,
     )
@@ -66,12 +69,54 @@ def _listen() -> None:
             receiver.address[0],
             receiver.address[1],
         )
-        receiver.serve_forever()
-    finally:
+    except Exception:
         if receiver is not None:
             receiver.close()
         player.close()
+        raise
+
+    return player, receiver
+
+
+def _listen() -> None:
+    """Atiende al emisor y mantiene la bandeja hasta que el usuario pare."""
+    player, receiver = _start_receiver()
+    failure: list[BaseException] = []
+    worker: threading.Thread | None = None
+    tray = TrayApp(
+        on_stop=receiver.close,
+        log_path=log_file_path(),
+        log_directory=log_directory(),
+    )
+
+    def serve() -> None:
+        try:
+            receiver.serve_forever()
+        except BaseException as error:
+            failure.append(error)
+        finally:
+            tray.stop()
+
+    def setup(icon: Any) -> None:
+        nonlocal worker
+        icon.visible = True
+        worker = threading.Thread(target=serve, name="udp-receiver", daemon=True)
+        worker.start()
+
+    try:
+        tray.run(setup=setup)
+    finally:
+        tray.stop()
+        receiver.close()
+        if worker is not None:
+            worker.join(timeout=2.0)
+            if worker.is_alive():
+                _logger.warning("El hilo de recepción no terminó al cerrar el socket")
+        player.close()
         player.report()
+
+    if failure:
+        raise failure[0]
 
 
 def main() -> int:

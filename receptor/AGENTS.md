@@ -10,9 +10,11 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `receptor.py` | Único punto de entrada: arranca el log, escucha y avisa de errores fatales. |
+| `receptor.py` | Único punto de entrada: arranca el log, inicia el receptor y la bandeja, y avisa de errores fatales. |
+| `tray.py` | Icono `pystray` de la bandeja: abrir log, abrir carpeta del log y detener el receptor. |
+| `assets/pocketMicLogo.png` | Copia circular del logo del emisor usada solo como icono de la bandeja. |
 | `log_config.py` | Configura el log rotativo en `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. |
-| `receptor.spec` | Configuración de PyInstaller: un único `.exe` sin consola. |
+| `receptor.spec` | Configuración de PyInstaller: un único `.exe` sin consola con el icono de bandeja incluido. |
 | `build_exe.ps1` | Script de Windows que genera `dist/CellphoneSpeakerReceptor.exe`. |
 | `protocol.py` | Constantes del protocolo. Espejo de `mobile_emisor/lib/audio/audio_protocol.dart`. |
 | `audio/vb_cable.py` | Busca, ordena, valida y elige la salida de VB-CABLE. |
@@ -27,17 +29,23 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
    valida la salida; se registra el dispositivo elegido.
 3. Se abre `CableStreamPlayer` y `UdpAudioReceiver` en `0.0.0.0:5005` (fijos,
    sin CLI ni argumentos) y se registra la dirección de escucha.
-4. `UdpAudioReceiver.serve_forever()` recibe datagramas con timeout de 0.5 s
+4. `receptor.py` muestra `TrayApp` (`tray.py`) en el hilo principal y lanza
+   `UdpAudioReceiver.serve_forever()` en un hilo de fondo. La bandeja está
+   activa mientras dura la recepción, también si Windows lanzó el `.exe` al
+   arrancar. Su menú permite abrir el log, abrir su carpeta y detener el
+   receptor; al detenerlo se cierra el socket, el hilo de recepción termina y
+   se quita el icono.
+5. `UdpAudioReceiver.serve_forever()` recibe datagramas con timeout de 0.5 s
    (para atender `close()` aunque no llegue audio). Si el dato es `PING_PACKET`,
    responde `PONG_PACKET` al remitente y no reproduce nada. Esa respuesta sirve
    para el descubrimiento por broadcast y para el latido periódico que el emisor
    envía mientras transmite; no hay que distinguir ambos usos.
-5. Solo si `len(data) == BYTES_PER_PACKET` (1920) llama a `player.write()`.
+6. Solo si `len(data) == BYTES_PER_PACKET` (1920) llama a `player.write()`.
    Cualquier otro tamaño se descarta en silencio.
-6. Cambiar de dirección de origen se trata como emisor nuevo: resetea el
+7. Cambiar de dirección de origen se trata como emisor nuevo: resetea el
    reproductor y registra `Emisor conectado`. Al cambiar de emisor o cerrar se
    registra `Emisor desconectado`.
-7. `close()` cierra el socket; al terminar se cierran reproductor y socket y se
+8. `close()` cierra el socket; al terminar se cierran reproductor y socket y se
    registran las advertencias de búfer (descarte por retraso o underflow).
 
 ## Convenciones y puntos delicados del receptor
@@ -68,6 +76,14 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
   con el error.
 - **Sin CLI ni TTS:** la única versión solo escucha en `0.0.0.0:5005`; no hay
   argumentos, modo texto ni dependencia de PowerShell.
+- **Bandeja (`tray.py`):** `pystray` debe correr en el hilo principal (bucle de
+  mensajes de Windows), así que la recepción va en un hilo de fondo y la bandeja
+  principal se detiene cuando termina la recepción. El icono es una copia
+  circular propia en `receptor/assets/pocketMicLogo.png`; no se modifican las
+  imágenes de `mobile_emisor/assets/logo/`. El primer ítem del menú es
+  predeterminado (abre el log). Si no existe el log (ejecución desde código
+  fuente) o la apertura falla, se avisa con una notificación de la bandeja en
+  vez de tumbar el receptor. No se crea un segundo proceso.
 - **WSL:** el receptor debe ejecutarse con el Python de Windows (`py.exe -3.12`)
   porque WSL no abre los dispositivos de audio de Windows. Los tests sí corren
   en WSL/Linux.
@@ -75,8 +91,8 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 ## Empaquetado (`.exe`)
 
 `receptor.py` es también el punto de entrada del `.exe`: sin ventana de consola,
-escucha en `0.0.0.0:5005`, reproduce en VB-CABLE y escribe el log en
-`%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
+muestra el icono en la bandeja, escucha en `0.0.0.0:5005`, reproduce en
+VB-CABLE y escribe el log en `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
 
 El empaquetado se prepara con PyInstaller y **no** se genera al ejecutar los
 tests. En Windows:
@@ -89,7 +105,8 @@ cd receptor
 
 El resultado queda en `receptor/dist/CellphoneSpeakerReceptor.exe`. El spec
 incluye `sounddevice` y `_sounddevice_data` para que la DLL de PortAudio viaje
-dentro del ejecutable. `build/` y `dist/` están ignorados por git.
+dentro del ejecutable, el backend `pystray._win32` y el icono circular
+`assets/pocketMicLogo.png`. `build/` y `dist/` están ignorados por git.
 
 ## Pruebas y verificación
 
@@ -105,8 +122,9 @@ py.exe -3.12 -m unittest discover -s tests -v
 
 Cobertura: sondeo y filtrado UDP, búfer del reproductor (prebúfer, overflow,
 underflow, reset), conversión de canales, flujo extremo a extremo con salida
-simulada, eventos de log del emisor y configuración de ruta/escritura del log.
-El empaquetado real con PyInstaller no está cubierto.
+simulada, eventos de log del emisor, configuración de ruta/escritura del log y
+bandeja simulada (`test_tray.py`: menú, apertura de log/carpeta y parada sin
+`pystray`/Windows reales). El empaquetado real con PyInstaller no está cubierto.
 
 Prueba real con el Python de Windows: arranca `receptor/receptor.py`, envía
 audio con el emisor y revisa `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`

@@ -6,9 +6,12 @@ from importlib.util import find_spec
 
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [
+    (os.path.join(SPECPATH, "assets", "pocketMicLogo.png"), "assets"),
+]
 binaries = []
-hiddenimports = []
+# `pystray` elige su backend en tiempo de ejecución mediante importaciones dinámicas.
+hiddenimports = ["pystray._win32"]
 
 # `sounddevice` carga la DLL de PortAudio desde `_sounddevice_data` en Windows.
 for package in ("sounddevice", "_sounddevice_data"):

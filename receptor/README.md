@@ -3,12 +3,14 @@
 The [`receptor/`](receptor/) folder contains the receiver. It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE.
 
 - Requires **Python 3.12 for Windows**.
-- The only dependency is `sounddevice` (see [`receptor/requirements.txt`](receptor/requirements.txt)).
+- Dependencies are `sounddevice`, `pystray` and `Pillow` (see [`receptor/requirements.txt`](receptor/requirements.txt)).
 - Installation: `py -3.12 -m pip install -r receptor/requirements.txt`.
 
 The logic is split into modules:
 
-- `receptor.py`: single entry point; starts logging, runs the listener and reports fatal errors.
+- `receptor.py`: single entry point; starts logging, runs the receiver and system tray, and reports fatal errors.
+- `tray.py`: `pystray` icon in the Windows notification area; opens the log, opens the log folder and stops the receiver.
+- `assets/pocketMicLogo.png`: circular copy of the sender logo used only as the tray icon.
 - `log_config.py`: rotating log file setup at `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
 - `protocol.py`: audio format and probe packets shared with the sender.
 - `audio/vb_cable.py`: lookup, selection and validation of the VB-CABLE output.
@@ -17,7 +19,7 @@ The logic is split into modules:
 
 ## One version (source and `.exe`)
 
-There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. It takes no arguments: it listens on `0.0.0.0:5005` and plays into VB-CABLE. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
+There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. It takes no arguments: it listens on `0.0.0.0:5005` and plays into VB-CABLE. While it runs, including when Windows launches it at startup, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
 The `.exe` is not generated in the repository yet; packaging is prepared with
 PyInstaller. On Windows:
@@ -28,7 +30,7 @@ cd receptor
 .\build_exe.ps1
 ```
 
-The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
+The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), the `pystray._win32` backend and the circular tray icon, and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
 
 ## Log file
 
@@ -40,11 +42,11 @@ The receiver only logs what helps diagnose it:
 - sender connected / disconnected;
 - failures replying to a probe, audio warnings and fatal errors with traceback.
 
-Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, messages go only to the console and no log file is created; the packaged `.exe` writes only to the file.
+Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, messages go only to the console and no log file is created; the packaged `.exe` writes only to the file. Open the log or its folder from the system tray menu; when there is no log file (source runs), the tray shows a notification instead of failing.
 
 ## Tests
 
-The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), sender log events and the log path/writing setup.
+The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played, and the tray tests replace `pystray` with an in-memory fake. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), sender log events, the log path/writing setup and the tray menu actions (open log/folder, stop receiver, failure notifications).
 
 ```bash
 cd receptor

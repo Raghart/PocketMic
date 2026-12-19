@@ -22,6 +22,8 @@ asumir arquitectura, protocolo o requisitos.
 | [`mobile_emisor/lib/background/`](mobile_emisor/lib/background/) | Servicio en primer plano y notificación mientras se transmite. |
 | [`mobile_emisor/lib/ui/`](mobile_emisor/lib/ui/) | Pantalla de conexión y grabación. |
 | [`receptor/`](receptor/) | App en Python 3.12 para Windows (código fuente y `.exe`). Recibe y reproduce en VB-CABLE. |
+| [`receptor/tray.py`](receptor/tray.py) | Icono de la bandeja del sistema para abrir el log o detener el receptor. |
+| [`receptor/assets/`](receptor/assets/) | Copia circular del logo usada solo como icono de la bandeja. |
 | [`receptor/audio/`](receptor/audio/) | VB-CABLE y reproducción. |
 | [`receptor/net/`](receptor/net/) | Socket UDP y respuesta al sondeo. |
 | [`receptor/tests/`](receptor/tests/) | Tests locales con `sounddevice` simulado. |
@@ -66,7 +68,10 @@ actualiza el README raíz. No inventes un tercer lugar con estas constantes.
 4. El receptor filtra por tamaño, encola el PCM y lo reproduce en VB-CABLE.
 5. Si el receptor deja de responder, el emisor pasa a *Reconnecting* y vuelve a
    buscarlo; al recuperarlo reanuda el envío.
-6. Al cambiar de emisor o reiniciar, el receptor vacía su búfer.
+6. Mientras el receptor está activo, muestra un icono en la bandeja de Windows
+   desde el que se puede abrir el log o detener el receptor. Al detenerlo se
+   cierra también el icono.
+7. Al cambiar de emisor o reiniciar, el receptor vacía su búfer.
 
 ## Buenas prácticas de código
 

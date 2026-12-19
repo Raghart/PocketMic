@@ -42,7 +42,7 @@ The project is made up of two applications:
 | Component | Stack | Docs |
 | --- | --- | --- |
 | **Sender** | record, flutter_foreground_task, material_ui, google_fonts, flutter_animate, phosphor_flutter, lucide_icons_flutter, flutter_svg, siri_wave, lottie, flutter_native_splash, flutter_lints | [mobile_emisor/README.md](mobile_emisor/README.md) |
-| **Receiver** | sounddevice, PyInstaller | [receptor/README.md](receptor/README.md) |
+| **Receiver** | sounddevice, pystray, Pillow, PyInstaller | [receptor/README.md](receptor/README.md) |
 
 UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver).
 
@@ -54,7 +54,7 @@ The installable builds (Android APK and Windows receiver) are not published yet,
 
 1. **Install VB-CABLE on the PC.** Download it from [VB-Audio](https://vb-audio.com/Cable/), run the installer as administrator and reboot. This creates the virtual audio device the receiver plays into.
 
-2. **Download and run the receiver.** Get the receiver `.exe` from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and double-click it. There is no window: it starts listening on port `5005` and shows an error dialog if it cannot start (for example, if VB-CABLE is missing). Windows SmartScreen may warn about an unknown publisher; use *More info → Run anyway*.
+2. **Download and run the receiver.** Get the receiver `.exe` from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and double-click it. There is no window: it starts listening on port `5005` and stays in the Windows notification area (system tray) with a circular microphone icon, even if Windows launches it at startup. Double-click the icon to open the log, or right-click it to open the log folder or stop the receiver. It shows an error dialog if it cannot start (for example, if VB-CABLE is missing).
 
 3. **Install the sender on the phone.** Download the APK from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and open it on the phone to install it. You may have to allow *Install unknown apps* for the browser or file manager you use.
 
@@ -95,7 +95,7 @@ py -3.12 -m pip install -r receptor/requirements.txt
 py.exe -3.12 receptor/receptor.py
 ```
 
-The receiver keeps listening on port **5005** and logs relevant data like startup, VB-CABLE device, sender connected and errors. When run from source the messages go to the console, while the `.exe` writes them to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
+The receiver keeps listening on port **5005** and logs relevant data like startup, VB-CABLE device, sender connected and errors. When run from source the messages go to the console, while the `.exe` writes them to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. The receiver stays in the Windows system tray; from its menu you can open the log file, open the log folder or stop the receiver. When run from source there is no log file, so the log action only shows a notification. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
 
 ## Design decisions
 
@@ -106,6 +106,8 @@ The receiver keeps listening on port **5005** and logs relevant data like startu
 - **Network:** designed for local WiFi; sender and receiver must be on the same network.
 
 - **Audio format:** signed 16-bit PCM, mono, 48 kHz, headerless. Each UDP datagram carries 20 ms of audio (1920 bytes). The receiver and the sender must respect this format.
+
+- **System tray in the same executable:** the receiver itself shows a `pystray` icon while it runs (also when launched by Windows at startup) instead of adding a second process. The menu is the control surface: open the log, open the log folder or stop the receiver; stopping it closes both the reception and the tray icon.
 
 - **Security: the audio travels unencrypted over UDP.** This is a deliberate decision, not an oversight. The goal is a trusted home network and the flow must remain *open the app and press a button*.
   - **Scope:** designed for trusted local networks; discovery and audio stay within the same WiFi.
