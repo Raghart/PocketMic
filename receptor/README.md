@@ -32,6 +32,12 @@ cd receptor
 
 The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), the `pystray._win32` backend and the circular tray icon, and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
 
+## Firewall (port 5005)
+
+Windows Firewall blocks incoming connections to programs it does not recognize, and the receiver needs incoming UDP on port 5005. The first time you run it (`py -3.12` or the `.exe`), Windows may show the "Allow this app to communicate on private networks?" prompt: **allow it on private networks**. If it was dismissed or cancelled, or the network is marked as *Public*, the firewall silently drops the phone's packets. The symptom is that the sender does not find the receiver, or it looks connected but nothing is heard.
+
+To fix it, go to **Windows Security → Firewall & network protection → Allow an app through firewall** and enable the receiver (`python.exe` or `CellphoneSpeakerReceptor.exe`) for private networks (and public, if you use a network marked that way).
+
 ## Log file
 
 The receiver only logs what helps diagnose it:
