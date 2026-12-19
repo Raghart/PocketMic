@@ -64,3 +64,12 @@ The logic lives in [`mobile_emisor/lib/`](mobile_emisor/lib/):
 - `android.permission.POST_NOTIFICATIONS`.
 
 All permissions are declared in `android/app/src/main/AndroidManifest.xml`, together with the plugin's `<service>` with `foregroundServiceType="microphone"`.
+
+## Credits
+
+The look of the sender was built on free, open-source material:
+
+- [Google Fonts](https://fonts.google.com/): Space Grotesk, Barlow Condensed and Manrope.
+- [Phosphor Icons](https://phosphoricons.com/) and [Lucide](https://lucide.dev/) for the iconography.
+- The *WiFi Connecting* Lottie animation in [`assets/animations/`](assets/animations/).
+- [`siri_wave`](https://pub.dev/packages/siri_wave) for the audio wave, [`flutter_animate`](https://pub.dev/packages/flutter_animate) for the transitions and [`flutter_svg`](https://pub.dev/packages/flutter_svg) for the vectors.
