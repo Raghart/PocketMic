@@ -3,3 +3,4 @@
 # Requiere Python 3.12 en Windows. Instalar con:
 #   py -3.12 -m pip install -r receptor/requirements.txt
 sounddevice==0.5.6
+pystray==0.19.5
