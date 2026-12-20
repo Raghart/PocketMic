@@ -1,18 +1,16 @@
-# Receiver in Python (Windows)
+# Receiver
 
-It listens to the sender over UDP, answers its probe (`CSPKPING` → `CSPKPONG`) and plays the received PCM into VB-CABLE.
+The receiver is the PC half of Cellphone Speaker. It is a Windows application that listens over UDP for the audio captured by the Android sender, answers its probe (`CSPKPING` → `CSPKPONG`) so the app can find it on the network, and plays the incoming PCM into VB-CABLE. That virtual device exposes the phone's microphone as `CABLE Output`, which Discord, OBS, Zoom or any other application can select as an input.
 
-There is a single receiver: `receptor.py` is both what you run from source and the entry point packaged as `CellphoneSpeakerReceptor.exe`. While it runs, including when Windows launches it at startup, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
+While it runs, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
-The `.exe` is not generated in the repository yet; packaging is prepared with PyInstaller. On Windows:
+The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The `.exe` is not generated in the repository yet; packaging is prepared with PyInstaller. On Windows:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
 cd receptor
 .\build_exe.ps1
 ```
-
-The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The spec includes `sounddevice` and its PortAudio DLL (`_sounddevice_data`), the `pystray._win32` backend and the circular tray icon, and produces a single file without a console window. The `build/` and `dist/` directories are ignored by git.
 
 ## Log file
 
@@ -25,16 +23,6 @@ The receiver only logs what helps diagnose the errors that might come up:
 - Failures replying to a probe, audio warnings and fatal errors with traceback.
 
 Per-packet counters and periodic byte summaries are intentionally not logged. The file rotates at 1 MB and keeps 3 backups. When run from source, messages go only to the console and no log file is created; the packaged `.exe` writes only to the file. Open the log or its folder from the system tray menu.
-
-## Dependencies
-
-Dependencies are located in the [requirements](requirements.txt) file.
-
-- `sounddevice`. 
-- `pystray`. 
-- `Pillow`.
-
-Installation: `py -3.12 -m pip install -r receptor/requirements.txt`
 
 ## Project structure
 
@@ -56,6 +44,16 @@ receptor/
 ├── net/                      # UDP socket: probe response and PCM handoff to the player
 └── tests/                    # Local tests that never touch real audio devices or pystray
 ```
+
+## Dependencies
+
+Dependencies are located in the [requirements](requirements.txt) file.
+
+- `sounddevice`. 
+- `pystray`. 
+- `Pillow`.
+
+Install them with `py -3.12 -m pip install -r receptor/requirements.txt`
 
 ## Tests
 
