@@ -4,6 +4,40 @@ The receiver is the PC half of Cellphone Speaker. It is a Windows application th
 
 While it runs, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
+## Requirements
+
+### System requirements
+
+- **Windows PC** — the receiver only runs on Windows: it plays audio through the Windows audio stack into VB-CABLE and shows a system tray icon.
+- **VB-CABLE** — required virtual audio device. Install it from [VB-Audio](https://vb-audio.com/Cable/) and reboot; the `CABLE Input` output must exist. There is no fallback to a physical output: if it is missing or cannot be opened, the receiver exits with an error.
+
+### Python dependencies
+
+Dependencies are listed in [requirements](requirements.txt) with pinned versions. Install them into the Python interpreter that runs the receiver:
+
+- **`sounddevice`** — plays the received PCM through PortAudio into the VB-CABLE output device.
+- **`pystray`** — creates the Windows system tray icon and its menu (open log, open log folder, stop receiver).
+- **`Pillow`** — loads the PNG image used as the tray icon.
+
+```bash
+py -3.12 -m pip install -r receptor/requirements.txt
+```
+
+PyInstaller is only needed to build the `.exe` (see [Packaging](#packaging)).
+
+## Quick start (user)
+
+On a Windows PC with **VB-CABLE** and **Python 3.12** installed, from the repository root:
+
+```bash
+py -3.12 -m pip install -r receptor/requirements.txt
+py.exe -3.12 receptor/receptor.py
+```
+
+Then open the sender app on the phone (same WiFi network) and select `CABLE Output` as the microphone in the app where you want to use it.
+
+## Packaging
+
 The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The `.exe` is not generated in the repository yet; packaging is prepared with PyInstaller. On Windows:
 
 ```powershell
@@ -45,16 +79,6 @@ receptor/
 └── tests/                    # Local tests that never touch real audio devices or pystray
 ```
 
-## Dependencies
-
-Dependencies are located in the [requirements](requirements.txt) file.
-
-- `sounddevice`. 
-- `pystray`. 
-- `Pillow`.
-
-Install them with `py -3.12 -m pip install -r receptor/requirements.txt`
-
 ## Tests
 
 The tests are local and do not need Windows, VB-CABLE or audio devices: `sounddevice` is replaced by an in-memory double that stores what would have been played, and the tray tests replace `pystray` with an in-memory fake. They cover the main flow (`CSPKPING` probe, packet filtering and size, stereo conversion and output buffer), sender log events, the log path/writing setup and the tray menu actions (open log/folder, stop receiver, failure notifications).
@@ -78,7 +102,7 @@ py.exe -3.12 receptor/receptor.py
 
 The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (VB-Audio Point)`) and checks that it can play into it before sending anything. If it cannot find the device or fails to open it, it exits with an error; it does not use the physical Windows output as a fallback.
 
-## Possible issues
+## Troubleshooting (firewall, SmartScreen)
 
 Windows Firewall blocks incoming connections to programs it does not recognize, and the receiver needs incoming UDP on port 5005. The first time you run it (`py -3.12` or the `.exe`), Windows may show the "Allow this app to communicate on private networks?" prompt: **allow it on private networks**. If it was dismissed or cancelled, or the network is marked as *Public*, the firewall silently drops the phone's packets. The symptom is that the sender does not find the receiver, or it looks connected but nothing is heard.
 

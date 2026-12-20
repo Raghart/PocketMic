@@ -46,6 +46,14 @@ The project is made up of two applications:
 
 UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket` on the sender and `socket` on the receiver).
 
+### System requirements
+
+- **Windows PC** — the receiver only runs on Windows: it plays audio through the Windows audio stack into VB-CABLE and shows a system tray icon.
+- **VB-CABLE** — required virtual audio device. Install it from [VB-Audio](https://vb-audio.com/Cable/) and reboot; the `CABLE Input` output must exist. There is no fallback to a physical output: if it is missing or cannot be opened, the receiver exits with an error.
+- **Local network with the phone** — both devices must be on the same WiFi network. The receiver listens on UDP port `5005` and Windows Firewall must allow incoming connections.
+- **Python 3.12** — needed only to run from source, run the tests or build the `.exe`; the packaged `.exe` does not require Python.
+- **Android sender** — the Cellphone Speaker app on the phone, which sends the audio over UDP.
+
 ## Quick start
 
 The installable builds (Android APK and Windows receiver) are not published yet, so the [Releases](https://github.com/Raghart/cellphone-speaker/releases) page has no downloads. Until they are available, see [Running the project locally](#running-the-project-locally) to try the project from source. This is the intended flow for non-developers once the builds are released — replace the placeholder links and remove this note when they are published.
@@ -96,6 +104,8 @@ py.exe -3.12 receptor/receptor.py
 ```
 
 The receiver keeps listening on port **5005** and logs relevant data like startup, VB-CABLE device, sender connected and errors. When run from source the messages go to the console, while the `.exe` writes them to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. The receiver stays in the Windows system tray; from its menu you can open the log file, open the log folder or stop the receiver. When run from source there is no log file, so the log action only shows a notification. If VB-CABLE is not installed or cannot be used, it exits with an explicit error (in the `.exe`, shown in a dialog box). To listen to the test, select `CABLE Output` as the input in the application where you want to receive the microphone.
+
+Want to know more about the receiver? See [receptor/README.md](receptor/README.md) for its requirements, dependencies, packaging, log file, tests and troubleshooting.
 
 ## Design decisions
 
