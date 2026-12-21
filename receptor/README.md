@@ -8,16 +8,16 @@ While it runs, it shows a circular microphone icon in the Windows system tray. D
 
 ### System requirements
 
-- **Windows PC** — the receiver only runs on Windows: it plays audio through the Windows audio stack into VB-CABLE and shows a system tray icon.
-- **VB-CABLE** — required virtual audio device. Install it from [VB-Audio](https://vb-audio.com/Cable/) and reboot; the `CABLE Input` output must exist. There is no fallback to a physical output: if it is missing or cannot be opened, the receiver exits with an error.
+- **Windows PC**: the receiver only runs on Windows: it plays audio through the Windows audio stack into VB-CABLE and shows a system tray icon.
+- **VB-CABLE**: required virtual audio device. Install it from [VB-Audio](https://vb-audio.com/Cable/) and reboot; the `CABLE Input` output must exist. There is no fallback to a physical output: if it is missing or cannot be opened, the receiver exits with an error.
 
 ### Python dependencies
 
 Dependencies are listed in [requirements](requirements.txt) with pinned versions. Install them into the Python interpreter that runs the receiver:
 
-- **`sounddevice`** — plays the received PCM through PortAudio into the VB-CABLE output device.
-- **`pystray`** — creates the Windows system tray icon and its menu (open log, open log folder, stop receiver).
-- **`Pillow`** — loads the PNG image used as the tray icon.
+- **`sounddevice`**: plays the received PCM through PortAudio into the VB-CABLE output device.
+- **`pystray`**: creates the Windows system tray icon and its menu (open log, open log folder, stop receiver).
+- **`Pillow`**: loads the PNG image used as the tray icon.
 
 ```bash
 py -3.12 -m pip install -r receptor/requirements.txt
@@ -93,14 +93,6 @@ From Windows, with the receiver's Python:
 ```bash
 py -3.12 -m unittest discover -s tests -v
 ```
-
-WSL cannot open Windows audio devices, so the receiver must be run with the Windows Python (invoked from WSL through interop):
-
-```bash
-py.exe -3.12 receptor/receptor.py
-```
-
-The script always looks for the **VB-CABLE** output (`CABLE Input` or `Output (VB-Audio Point)`) and checks that it can play into it before sending anything. If it cannot find the device or fails to open it, it exits with an error; it does not use the physical Windows output as a fallback.
 
 ## Troubleshooting (firewall, SmartScreen)
 
