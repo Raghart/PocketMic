@@ -44,7 +44,7 @@ To build and run the sender yourself you need the Flutter SDK, the Android toolc
 
 - [Development requirements](docs/development.md#development-requirements) — Dart/Flutter versions, Android SDK and JDK.
 - [Flutter dependencies](docs/development.md#flutter-dependencies) — packages declared in `pubspec.yaml` and what each is used for.
-- [Running the project](docs/development.md##running-the-project) — `flutter pub get`, `flutter devices` and `flutter run`.
+- [Running the project](docs/development.md#running-the-project) — `flutter pub get`, `flutter devices` and `flutter run`.
 - [Packaging (APK)](docs/development.md#packaging-apk) — how to build a release APK.
 
 For contributing conventions and agent guidance, see [`AGENTS.md`](AGENTS.md).
