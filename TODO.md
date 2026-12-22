@@ -29,5 +29,5 @@
 10. ~~Licencia y atribuciones (por ejemplo, animaciones de LottieFiles)~~.
 11. ~~Finish updating the READMEs until they are in a proper condition~~.
 12. Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows.
-13. Un APK de release en GitHub Releases.
+13. ~~Un APK de release en GitHub Releases~~.
 14. A simple CI/CD process.

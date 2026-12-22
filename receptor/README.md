@@ -31,6 +31,16 @@ Download [PocketMicReceptor.exe](https://github.com/Raghart/cellphone-speaker/re
 
 Then open the sender app on the phone (same WiFi network) and select `CABLE Output` as the microphone in the app where you want to use it.
 
+### Run at Windows startup (optional)
+
+To make the receiver ready whenever you turn on the PC, put `PocketMicReceptor.exe` in a fixed folder and create a shortcut to it in Windows' Startup folder:
+
+1. Press `Win+R`, type `shell:startup` and press Enter.
+2. Right-click inside the folder → **New → Shortcut**, browse to `PocketMicReceptor.exe` and finish.
+3. Sign out and back in (or reboot) to verify it. The receiver starts in the system tray; use its icon to open the log or stop it.
+
+Only one copy can run at a time: if it is already running, stop it from the tray icon before opening the `.exe` again.
+
 ## Development
 
 To run the receiver from source on a Windows PC with **VB-CABLE** and **Python 3.12** installed, from the repository root:
