@@ -37,7 +37,7 @@ flutter run -d <device-id>
 
 ## Packaging (APK)
 
-The APK is not built or committed in the repository yet. To generate a release APK on a machine with the Flutter SDK and Android toolchain:
+The APK is published in [Releases](https://github.com/Raghart/cellphone-speaker/releases). To generate a release APK yourself on a machine with the Flutter SDK and Android toolchain:
 
 ```bash
 cd mobile_emisor

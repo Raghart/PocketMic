@@ -15,11 +15,11 @@ While streaming, the sender also shows link metrics like latency, loss percentag
 
 ## Quick start (user)
 
-The Android APK is not generated or published yet. Once it is available it will be downloadable from [Releases](https://github.com/Raghart/cellphone-speaker/releases); installing it on the phone will not require the Flutter SDK.
+The Android APK can be downloaded from [Releases](https://github.com/Raghart/cellphone-speaker/releases): [PocketMic.apk (v1.0.0)](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMic.apk). Installing it on the phone does not require the Flutter SDK.
 
 Before using the sender, start the Windows receiver on the same WiFi network (see [`receptor/README.md`](../receptor/README.md)).
 
-1. **Install the app:** Download the APK on the phone and open it. You may have to allow *Install unknown apps* for the browser or file manager you use.
+1. **Install the app:** Download [PocketMic.apk](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMic.apk) on the phone and open it. You may have to allow *Install unknown apps* for the browser or file manager you use.
 2. **Open the app:** Grant the microphone permission when asked (required). On Android 13+ you may also allow notifications so the streaming foreground notification is visible.
 3. Tap **Find a receiver**. The app broadcasts a probe on UDP port `5005` and waits for the receiver's reply. If it is found, the screen switches to the streaming panel.
 4. **Record:** Tap the microphone button to start sending audio.

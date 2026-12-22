@@ -27,18 +27,22 @@ PyInstaller is only needed to build the `.exe` (see [Packaging](#packaging)).
 
 ## Quick start (user)
 
-On a Windows PC with **VB-CABLE** and **Python 3.12** installed, from the repository root:
+Download [PocketMicReceptor.exe](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMicReceptor.exe) from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and double-click it. It starts listening on port `5005`, plays audio into VB-CABLE and shows its icon in the Windows system tray. It does not require Python.
+
+Then open the sender app on the phone (same WiFi network) and select `CABLE Output` as the microphone in the app where you want to use it.
+
+## Development
+
+To run the receiver from source on a Windows PC with **VB-CABLE** and **Python 3.12** installed, from the repository root:
 
 ```bash
 py -3.12 -m pip install -r receptor/requirements.txt
 py.exe -3.12 receptor/receptor.py
 ```
 
-Then open the sender app on the phone (same WiFi network) and select `CABLE Output` as the microphone in the app where you want to use it.
-
 ## Packaging
 
-The result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`. The `.exe` is not generated in the repository yet; packaging is prepared with PyInstaller. On Windows:
+The packaged receiver is published in [Releases](https://github.com/Raghart/cellphone-speaker/releases) and is built with PyInstaller. To build it yourself on Windows, the result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
