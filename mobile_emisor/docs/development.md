@@ -22,9 +22,9 @@ Dependencies are declared in [pubspec.yaml](../pubspec.yaml) and installed with 
 - `siri_wave` for the audio wave visualizer.
 - `lottie` for the WiFi discovery animation.
 
-## How to run the project?
+## Running the project
 
-With the Flutter SDK and Android toolchain installed, connect the phone over USB with USB debugging enabled (or over wireless ADB) and check that Flutter detects it:
+With the Flutter SDK and Android toolchain installed, connect the phone over USB with USB debugging enabled (or over wireless ADB) and check that Flutter detects it. From the project root:
 
 ```bash
 cd mobile_emisor
