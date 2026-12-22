@@ -42,7 +42,7 @@ py.exe -3.12 receptor/receptor.py
 
 ## Packaging
 
-The packaged receiver is published in [Releases](https://github.com/Raghart/cellphone-speaker/releases) and is built with PyInstaller. To build it yourself on Windows, the result is placed in `receptor/dist/CellphoneSpeakerReceptor.exe`:
+The packaged receiver is published in [Releases](https://github.com/Raghart/cellphone-speaker/releases) and is built with PyInstaller. To build it yourself on Windows, the result is placed in `receptor/dist/PocketMicReceptor.exe`:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
@@ -73,7 +73,7 @@ receptor/
 ├── log_config.py             # Rotating log file at %LOCALAPPDATA%\CellphoneSpeaker\receptor.log
 ├── protocol.py               # Audio format and probe packets shared with the sender
 ├── requirements.txt          # Python 3.12 dependencies (sounddevice, pystray, Pillow)
-├── build_exe.ps1             # Builds dist\CellphoneSpeakerReceptor.exe with PyInstaller
+├── build_exe.ps1             # Builds dist\PocketMicReceptor.exe with PyInstaller
 ├── receptor.spec             # PyInstaller recipe: entry point, tray icon and bundled DLLs
 ├── AGENTS.md                 # Guide for agents/contributors working on the receiver
 ├── README.md                 # Receiver documentation (this file)
@@ -102,4 +102,4 @@ py -3.12 -m unittest discover -s tests -v
 
 Windows Firewall blocks incoming connections to programs it does not recognize, and the receiver needs incoming UDP on port 5005. The first time you run it (`py -3.12` or the `.exe`), Windows may show the "Allow this app to communicate on private networks?" prompt: **allow it on private networks**. If it was dismissed or cancelled, or the network is marked as *Public*, the firewall silently drops the phone's packets. The symptom is that the sender does not find the receiver, or it looks connected but nothing is heard.
 
-To fix it, go to **Windows Security → Firewall & network protection → Allow an app through firewall** and enable the receiver (`python.exe` or `CellphoneSpeakerReceptor.exe`) for private networks (and public, if you use a network marked that way).
+To fix it, go to **Windows Security → Firewall & network protection → Allow an app through firewall** and enable the receiver (`python.exe` or `PocketMicReceptor.exe`) for private networks (and public, if you use a network marked that way).

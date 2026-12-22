@@ -1,4 +1,4 @@
-# Genera dist\CellphoneSpeakerReceptor.exe con PyInstaller.
+# Genera dist\PocketMicReceptor.exe con PyInstaller.
 # Requiere PyInstaller: py -3.12 -m pip install pyinstaller
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +16,7 @@ try {
         throw "PyInstaller falló al generar el ejecutable."
     }
 
-    Write-Host "Listo: $(Join-Path $receptorDir 'dist\CellphoneSpeakerReceptor.exe')"
+    Write-Host "Listo: $(Join-Path $receptorDir 'dist\PocketMicReceptor.exe')"
 } finally {
     Pop-Location
 }

@@ -15,7 +15,7 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `assets/pocketMicLogo.png` | Copia circular del logo del emisor usada solo como icono de la bandeja. |
 | `log_config.py` | Configura el log rotativo en `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. |
 | `receptor.spec` | Configuración de PyInstaller: un único `.exe` sin consola con el icono de bandeja incluido. |
-| `build_exe.ps1` | Script de Windows que genera `dist/CellphoneSpeakerReceptor.exe`. |
+| `build_exe.ps1` | Script de Windows que genera `dist/PocketMicReceptor.exe`. |
 | `protocol.py` | Constantes del protocolo. Espejo de `mobile_emisor/lib/audio/audio_protocol.dart`. |
 | `audio/vb_cable.py` | Busca, ordena, valida y elige la salida de VB-CABLE. |
 | `audio/playback.py` | `play_audio_bytes` (validación puntual) y `CableStreamPlayer` (flujo continuo con búfer). |
@@ -103,7 +103,7 @@ cd receptor
 .\build_exe.ps1
 ```
 
-El resultado queda en `receptor/dist/CellphoneSpeakerReceptor.exe`. El spec
+El resultado queda en `receptor/dist/PocketMicReceptor.exe`. El spec
 incluye `sounddevice` y `_sounddevice_data` para que la DLL de PortAudio viaje
 dentro del ejecutable, el backend `pystray._win32` y el icono circular
 `assets/pocketMicLogo.png`. `build/` y `dist/` están ignorados por git.
