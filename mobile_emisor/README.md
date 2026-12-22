@@ -9,9 +9,9 @@ While streaming, the sender also shows link metrics like latency, loss percentag
 ### System requirements
 
 - **Android phone** with a microphone, running Android 7.0 (API 24) or newer.
-- **Local network with the PC** — the phone and the receiver must be on the same WiFi network. The app broadcasts the probe on UDP port `5005` and sends the audio to the receiver; on guest, public or isolated networks discovery may be blocked.
-- **Receiver running** — the Windows receiver ([`receptor/README.md`](../receptor/README.md)) must be running on the same network. Without a reply the sender does not connect.
-- **Runtime permissions** — microphone (required to stream) and notifications on Android 13+ (only for the foreground streaming notification). If notifications are denied, streaming still works.
+- **Local network with the PC**: the phone and the receiver must be on the same WiFi network. The app broadcasts the probe on UDP port `5005` and sends the audio to the receiver; on guest, public or isolated networks discovery may be blocked.
+- **Receiver running**: the Windows receiver ([`receptor/README.md`](../receptor/README.md)) must be running on the same network. Without a reply the sender does not connect.
+- **Permissions**: microphone is required; notifications are optional. See [Permissions](#permissions).
 
 ## Quick start (user)
 
@@ -71,5 +71,11 @@ The look of the sender was built on free, open-source material:
 
 - [Google Fonts](https://fonts.google.com/): Space Grotesk, Barlow Condensed and Manrope.
 - [Phosphor Icons](https://phosphoricons.com/) and [Lucide](https://lucide.dev/) for the iconography.
-- The *WiFi Connecting* Lottie animation in [`assets/animations/`](assets/animations/).
+- The *WiFi Connecting* [Lottie animation](https://lottiefiles.com/free-animation/wifi-connecting-8oUZrAjfbS) in [`assets/animations/`](assets/animations/), by [Bhargav Savaliya](https://lottiefiles.com/bhargavsbg), under the [Lottie Simple License](https://lottiefiles.com/page/license).
 - [`siri_wave`](https://pub.dev/packages/siri_wave) for the audio wave, [`flutter_animate`](https://pub.dev/packages/flutter_animate) for the transitions and [`flutter_svg`](https://pub.dev/packages/flutter_svg) for the vectors.
+
+## License
+
+The project is licensed under the MIT License. See [`LICENSE`](../LICENSE).
+
+Third-party assets keep their own licenses; see [Credits](#credits).

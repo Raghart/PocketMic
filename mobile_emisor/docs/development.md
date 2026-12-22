@@ -1,6 +1,6 @@
 # Sender development
 
-This guide covers how to set up, run and package the Android sender: the required Flutter and Android toolchain, the Flutter dependencies and their purpose, the steps to run the app on a connected device, and how to build a release APK.
+This document covers how to set up, run and package the Android sender: the required Flutter and Android toolchain, the Flutter dependencies and their purpose, the steps to run the app on a connected device, and how to build a release APK.
 
 ## Development requirements
 
