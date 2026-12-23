@@ -11,7 +11,7 @@
    - Cifrado básico del audio (algo valorado si hablas de seguridad).
 4. ~~Mejorar el manejo de errores del emisor: qué pasa si el receptor no está, si se cae el WiFi, si se pierden paquetes.~~ 
 5. ~~The starting of the streaming of the APP is slow, need to be faster~~.
-6. Make the mobile APP emisor more cute.
+6. ~~Make the mobile APP emisor more cute~~.
    - Things to rework:
      - ~~Initial Wifi photo at the desconection state~~.
      - ~~Fix the medidor level because the agent thought it was a volumen level time tracker, it should a volume medidor level. Ejm: POOOM, should show big lines~~.
@@ -30,4 +30,4 @@
 11. ~~Finish updating the READMEs until they are in a proper condition~~.
 12. ~~Un instalador o script que coloque el receptor (por ejemplo, un .exe empaquetado con PyInstaller) y lo configure para arrancar con Windows~~.
 13. ~~Un APK de release en GitHub Releases~~.
-14. A simple CI/CD process.
+14. ~~A simple CI/CD process~~.
