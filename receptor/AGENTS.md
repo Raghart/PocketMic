@@ -13,7 +13,7 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 | `receptor.py` | Único punto de entrada: arranca el log, inicia el receptor y la bandeja, y avisa de errores fatales. |
 | `tray.py` | Icono `pystray` de la bandeja: abrir log, abrir carpeta del log y detener el receptor. |
 | `assets/pocketMicLogo.png` | Copia circular del logo del emisor usada solo como icono de la bandeja. |
-| `log_config.py` | Configura el log rotativo en `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. |
+| `log_config.py` | Configura el log rotativo en `%LOCALAPPDATA%\PocketMic\receptor.log`. |
 | `receptor.spec` | Configuración de PyInstaller: un único `.exe` sin consola con el icono de bandeja incluido. |
 | `build_exe.ps1` | Script de Windows que genera `dist/PocketMicReceptor.exe`. |
 | `protocol.py` | Constantes del protocolo. Espejo de `mobile_emisor/lib/audio/audio_protocol.dart`. |
@@ -92,7 +92,7 @@ contrato de protocolo: [`../AGENTS.md`](../AGENTS.md) y
 
 `receptor.py` es también el punto de entrada del `.exe`: sin ventana de consola,
 muestra el icono en la bandeja, escucha en `0.0.0.0:5005`, reproduce en
-VB-CABLE y escribe el log en `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`.
+VB-CABLE y escribe el log en `%LOCALAPPDATA%\PocketMic\receptor.log`.
 
 El empaquetado se prepara con PyInstaller y **no** se genera al ejecutar los
 tests. En Windows:
@@ -127,7 +127,7 @@ bandeja simulada (`test_tray.py`: menú, apertura de log/carpeta y parada sin
 `pystray`/Windows reales). El empaquetado real con PyInstaller no está cubierto.
 
 Prueba real con el Python de Windows: arranca `receptor/receptor.py`, envía
-audio con el emisor y revisa `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`
+audio con el emisor y revisa `%LOCALAPPDATA%\PocketMic\receptor.log`
 (`Iniciando receptor`, `Salida VB-CABLE`, `Receptor escuchando`,
 `Emisor conectado`). Comprueba el audio en la aplicación que escucha
 `CABLE Output`.

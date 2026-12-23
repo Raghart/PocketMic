@@ -88,7 +88,7 @@ class TrayAppTest(unittest.TestCase):
 
         load_image.assert_called_once_with(self.icon_path)
         icon = app._icon
-        self.assertEqual(icon.title, "Cellphone Speaker")
+        self.assertEqual(icon.title, "PocketMic")
         self.assertIs(icon.image, image)
         self.assertIs(icon.setup, setup)
 

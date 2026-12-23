@@ -31,7 +31,7 @@ def _show_error(message: str) -> None:
     ctypes.windll.user32.MessageBoxW(
         None,
         message,
-        "Cellphone Speaker",
+        "PocketMic",
         0x00000010,  # MB_ICONERROR
     )
 

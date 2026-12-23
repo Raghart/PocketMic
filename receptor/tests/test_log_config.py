@@ -29,7 +29,7 @@ class LogPathTest(unittest.TestCase):
 
         self.assertEqual(
             path,
-            Path(temp_dir) / "CellphoneSpeaker" / "receptor.log",
+            Path(temp_dir) / "PocketMic" / "receptor.log",
         )
 
     def test_other_platforms_use_the_state_directory(self) -> None:
@@ -44,7 +44,7 @@ class LogPathTest(unittest.TestCase):
 
         self.assertEqual(
             path,
-            Path(temp_dir) / "CellphoneSpeaker" / "receptor.log",
+            Path(temp_dir) / "PocketMic" / "receptor.log",
         )
 
 

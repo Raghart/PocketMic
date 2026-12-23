@@ -1,7 +1,7 @@
-# Cellphone Speaker
+# PocketMic
 
-[![CI](https://github.com/Raghart/cellphone-speaker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Raghart/cellphone-speaker/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/Raghart/cellphone-speaker?label=release)](https://github.com/Raghart/cellphone-speaker/releases/latest)
+[![CI](https://github.com/Raghart/pocketmic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Raghart/pocketmic/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/Raghart/pocketmic?label=release)](https://github.com/Raghart/pocketmic/releases/latest)
 
 Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
@@ -62,9 +62,9 @@ UDP networking uses only the standard library (`dart:io` with `RawDatagramSocket
 
 1. **Install VB-CABLE on the PC.** Download it from [VB-Audio](https://vb-audio.com/Cable/), run the installer as administrator and reboot. Details in [receiver requirements](receptor/README.md#requirements).
 
-2. **Download and run the receiver.** Download [PocketMicReceptor.exe](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMicReceptor.exe) and double-click it. It starts listening on port `5005` and stays in the Windows system tray; see [`receptor/README.md`](receptor/README.md) for the tray menu, log file and error dialogs.
+2. **Download and run the receiver.** Download [PocketMicReceptor.exe](https://github.com/Raghart/pocketmic/releases/download/v1.0.0/PocketMicReceptor.exe) and double-click it. It starts listening on port `5005` and stays in the Windows system tray; see [`receptor/README.md`](receptor/README.md) for the tray menu, log file and error dialogs.
 
-3. **Install the sender on the phone.** Download [PocketMic.apk](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMic.apk) and open it on the phone to install it. See [`mobile_emisor/README.md`](mobile_emisor/README.md) for permissions and usage.
+3. **Install the sender on the phone.** Download [PocketMic.apk](https://github.com/Raghart/pocketmic/releases/download/v1.0.0/PocketMic.apk) and open it on the phone to install it. See [`mobile_emisor/README.md`](mobile_emisor/README.md) for permissions and usage.
 
 4. **Connect.** With the receiver running and both devices on the same WiFi, open the app and tap the search button. The app finds the receiver on its own and shows it as connected; then tap the record button to start sending audio.
    
@@ -97,7 +97,7 @@ Each component is run from source following its own README. Start the receiver f
 ## Repository Layout
 
 ```text
-cellphone-speaker/
+pocketmic/
 ├── mobile_emisor/        # Android sender: Flutter/Dart + Android project (Kotlin/Gradle)
 ├── receptor/             # Windows receiver: Python 3.12 (packaged with PyInstaller)
 ├── README.md             # General documentation and protocol contract
