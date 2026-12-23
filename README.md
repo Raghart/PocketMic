@@ -5,7 +5,7 @@
 
 Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
-![PocketMic Animation Dummy](mobile_emisor/assets/logo/pocketMicLogo.png)
+![PocketMic Animation](mobile_emisor/assets/gifs/senderGif.gif)
 
 ## How does it work?
 
