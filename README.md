@@ -1,5 +1,7 @@
 # Cellphone Speaker
 
+[![CI](https://github.com/Raghart/cellphone-speaker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Raghart/cellphone-speaker/actions/workflows/ci.yml)
+
 Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
 ![PocketMic Animation Dummy](mobile_emisor/assets/logo/pocketMicLogo.png)
