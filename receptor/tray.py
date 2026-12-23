@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
-APP_NAME = "Cellphone Speaker"
-TRAY_ICON_ID = "cellphone-speaker-receptor"
+APP_NAME = "PocketMic"
+TRAY_ICON_ID = "pocketmic-receptor"
 TRAY_ICON_FILE = "pocketMicLogo.png"
 
 _logger = logging.getLogger(__name__)

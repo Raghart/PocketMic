@@ -1,6 +1,6 @@
 # Mobile Sender
 
-The sender is the phone half of Cellphone Speaker. It is an Android application written in Flutter/Dart that finds the Windows receiver on the local WiFi network by broadcasting a UDP probe, captures the phone's microphone, splits the audio into 20 ms PCM packets and sends them over UDP to the receiver's IP on port `5005`. While streaming it keeps a foreground notification active so the microphone continues to work with the screen off, and it reconnects on its own if the receiver stops answering.
+The sender is the phone half of PocketMic. It is an Android application written in Flutter/Dart that finds the Windows receiver on the local WiFi network by broadcasting a UDP probe, captures the phone's microphone, splits the audio into 20 ms PCM packets and sends them over UDP to the receiver's IP on port `5005`. While streaming it keeps a foreground notification active so the microphone continues to work with the screen off, and it reconnects on its own if the receiver stops answering.
 
 While streaming, the sender also shows link metrics like latency, loss percentage and quality, that are calculated from the round trip of the ping heartbeat and shown in small boxes inside the panel while streaming. Latency is a one-way estimate (RTT/2) and loss is the percentage of unanswered pings, not of audio packets.
 
@@ -15,11 +15,11 @@ While streaming, the sender also shows link metrics like latency, loss percentag
 
 ## Quick start (user)
 
-The Android APK can be downloaded from [Releases](https://github.com/Raghart/cellphone-speaker/releases): [PocketMic.apk (v1.0.0)](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMic.apk). Installing it on the phone does not require the Flutter SDK.
+The Android APK can be downloaded from [Releases](https://github.com/Raghart/pocketmic/releases): [PocketMic.apk (v1.0.0)](https://github.com/Raghart/pocketmic/releases/download/v1.0.0/PocketMic.apk). Installing it on the phone does not require the Flutter SDK.
 
 Before using the sender, start the Windows receiver on the same WiFi network (see [`receptor/README.md`](../receptor/README.md)).
 
-1. **Install the app:** Download [PocketMic.apk](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMic.apk) on the phone and open it. You may have to allow *Install unknown apps* for the browser or file manager you use.
+1. **Install the app:** Download [PocketMic.apk](https://github.com/Raghart/pocketmic/releases/download/v1.0.0/PocketMic.apk) on the phone and open it. You may have to allow *Install unknown apps* for the browser or file manager you use.
 2. **Open the app:** Grant the microphone permission when asked (required). On Android 13+ you may also allow notifications so the streaming foreground notification is visible.
 3. Tap **Find a receiver**. The app broadcasts a probe on UDP port `5005` and waits for the receiver's reply. If it is found, the screen switches to the streaming panel.
 4. **Record:** Tap the microphone button to start sending audio.

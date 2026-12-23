@@ -1,8 +1,8 @@
 # Receiver
 
-The receiver is the PC half of Cellphone Speaker. It is a Windows application that listens over UDP for the audio captured by the Android sender, answers its probe (`CSPKPING` → `CSPKPONG`) so the app can find it on the network, and plays the incoming PCM into VB-CABLE. That virtual device exposes the phone's microphone as `CABLE Output`, which Discord, OBS, Zoom or any other application can select as an input.
+The receiver is the PC half of PocketMic. It is a Windows application that listens over UDP for the audio captured by the Android sender, answers its probe (`CSPKPING` → `CSPKPONG`) so the app can find it on the network, and plays the incoming PCM into VB-CABLE. That virtual device exposes the phone's microphone as `CABLE Output`, which Discord, OBS, Zoom or any other application can select as an input.
 
-While it runs, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\CellphoneSpeaker\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
+While it runs, it shows a circular microphone icon in the Windows system tray. Double-click it to open the log; right-click it to open the log folder or stop the receiver. When run from source it logs to the console; the packaged `.exe` logs to `%LOCALAPPDATA%\PocketMic\receptor.log`. If it cannot start (for example, VB-CABLE is missing), the `.exe` shows a native Windows dialog box with the error.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ PyInstaller is only needed to build the `.exe` (see [Packaging](#packaging)).
 
 ## Quick start (user)
 
-Download [PocketMicReceptor.exe](https://github.com/Raghart/cellphone-speaker/releases/download/v1.0.0/PocketMicReceptor.exe) from [Releases](https://github.com/Raghart/cellphone-speaker/releases) and double-click it. It starts listening on port `5005`, plays audio into VB-CABLE and shows its icon in the Windows system tray. It does not require Python.
+Download [PocketMicReceptor.exe](https://github.com/Raghart/pocketmic/releases/download/v1.0.0/PocketMicReceptor.exe) from [Releases](https://github.com/Raghart/pocketmic/releases) and double-click it. It starts listening on port `5005`, plays audio into VB-CABLE and shows its icon in the Windows system tray. It does not require Python.
 
 Then open the sender app on the phone (same WiFi network) and select `CABLE Output` as the microphone in the app where you want to use it.
 
@@ -52,7 +52,7 @@ py.exe -3.12 receptor/receptor.py
 
 ## Packaging
 
-The packaged receiver is published in [Releases](https://github.com/Raghart/cellphone-speaker/releases) and is built with PyInstaller. To build it yourself on Windows, the result is placed in `receptor/dist/PocketMicReceptor.exe`:
+The packaged receiver is published in [Releases](https://github.com/Raghart/pocketmic/releases) and is built with PyInstaller. To build it yourself on Windows, the result is placed in `receptor/dist/PocketMicReceptor.exe`:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
@@ -80,7 +80,7 @@ The logic is split into modules:
 receptor/
 ├── receptor.py               # Single entry point: logging, receiver, tray and fatal errors
 ├── tray.py                   # pystray icon: open the log, open the log folder or stop the receiver
-├── log_config.py             # Rotating log file at %LOCALAPPDATA%\CellphoneSpeaker\receptor.log
+├── log_config.py             # Rotating log file at %LOCALAPPDATA%\PocketMic\receptor.log
 ├── protocol.py               # Audio format and probe packets shared with the sender
 ├── requirements.txt          # Python 3.12 dependencies (sounddevice, pystray, Pillow)
 ├── build_exe.ps1             # Builds dist\PocketMicReceptor.exe with PyInstaller

@@ -8,7 +8,7 @@ import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-APP_DIR_NAME = "CellphoneSpeaker"
+APP_DIR_NAME = "PocketMic"
 LOG_FILE_NAME = "receptor.log"
 
 # El log se rota para no crecer sin límite en equipos que dejan la app abierta.
