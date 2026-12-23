@@ -29,6 +29,7 @@ asumir arquitectura, protocolo o requisitos.
 | [`receptor/tests/`](receptor/tests/) | Tests locales con `sounddevice` simulado. |
 | [`mobile_emisor/test/`](mobile_emisor/test/) | Tests Dart del empaquetador PCM. |
 | [`herramientas/emisor_prueba.py`](herramientas/emisor_prueba.py) | Emisor simulado en Python: sondeo y tono de prueba por UDP. |
+| [`.github/workflows/`](.github/workflows/) | CI (`ci.yml`, ramas/PRs) y CD (`release.yml`, se dispara con tags `v*`, exige CI verde del commit y publica APK + EXE en la release). |
 
 ## Contrato compartido (lo más importante)
 
