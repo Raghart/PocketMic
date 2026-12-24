@@ -5,7 +5,9 @@
 
 Use an Android phone as a wireless microphone over the local WiFi network. The phone captures the audio and sends it to the PC, which plays it back.
 
-![PocketMic Animation](mobile_emisor/assets/gifs/senderGif.gif)
+<p align="center">
+  <img src="mobile_emisor/assets/gifs/senderGif.gif" alt="PocketMic Animation" width="300">
+</p>
 
 ## How does it work?
 
